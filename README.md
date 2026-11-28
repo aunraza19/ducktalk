@@ -7,7 +7,7 @@
 
 | | Link |
 |---|---|
-| 🎥 Demo video (1–3 min) | `ADD_VIDEO_LINK` |
+| 🎥 Demo video (LinkedIn) | <https://lnkd.in/p/dw_E_xK2> |
 | 💻 Code | <https://github.com/aunraza19/ducktalk> |
 | 🤗 LoRA adapter | <https://huggingface.co/techietech22/ducktalk-qwen3-4b-lora> |
 | 🤗 GGUF (Q6_K / Q8_0 / Q4_K_M) | <https://huggingface.co/techietech22/ducktalk-qwen3-4b-GGUF> |

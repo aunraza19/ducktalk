@@ -579,7 +579,7 @@ for t in TEMPLATES:
 gen(val_tpl, train_dbs, N_VAL_TPL, "val", r, seen, val)          # val = unseen question types
 gen(seen_tpl, train_dbs, N_TRAIN, "train", r, seen, train)
 
-# ---- hand-written test on the unseen textile DB: ADD ~40 MORE in your own words ----
+# ---- hand-written test on the unseen textile DB (38 questions after validation, in our own words) ----
 HANDWRITTEN = [
     ("Lahore wale retailers mein se kis ne sab se zyada meters book kiye?",
      "SELECT r.retailer_name, SUM(b.meters) AS total_meters FROM bookings b JOIN retailers r ON b.retailer_id = r.retailer_id JOIN districts d ON r.district_id = d.district_id WHERE d.district_name = 'Lahore' GROUP BY r.retailer_name ORDER BY total_meters DESC LIMIT 1"),
