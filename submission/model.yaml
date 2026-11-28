@@ -19,11 +19,11 @@ dataset:
 model_link: https://huggingface.co/techietech22/ducktalk-qwen3-4b-GGUF
 quantization: Q6_K (GGUF, 3.3 GB; Q8_0 and Q4_K_M also published)
 runtime: llama.cpp llama-server + Gradio + in-memory DuckDB (CPU only, works offline)
-hardware_tested: 'Kaggle 1x T4 16GB (training); Kaggle CPU 4 threads (benchmark, 6.1 tok/s Q6_K); TODO laptop model, RAM'
-# TODO: public LinkedIn/X post that tags @junaiddshaukat + Qwen Pakistan and uses #QwenLocalHackathon
-demo_video: 'TODO'
+hardware_tested: 'Kaggle 1x T4 16GB (training); laptop Intel Core i7-10810U, 32 GB RAM, CPU only, Windows 11 (Q6_K: 6.6 tok/s generation, 36.6 tok/s prompt, llama.cpp b12835)'
+# public LinkedIn/X post tagging @junaiddshaukat + Qwen Pakistan with #QwenLocalHackathon (fill in after posting)
+demo_video: ''
 repo_link: https://github.com/aunraza19/ducktalk
 before_after:
-  prompt: 'TODO real held-out prompt (schema + question), e.g. one Roman-Urdu hand-written test question'
-  base_output: 'TODO real Qwen3-4B base SQL output for that prompt'
-  finetuned_output: 'TODO real DuckTalk SQL output for the same prompt'
+  prompt: 'Question (Roman Urdu, hand-written, never in training) on the 5-table textile-wholesale schema: "Chiffon Embroidered ki total kitne meter booking hui hai?"'
+  base_output: "SELECT SUM(meters) FROM bookings WHERE fabric_id IN (SELECT fabric_id FROM fabrics WHERE fabric_name LIKE '%Chiffon%' AND fabric_type = 'Embroidered')  -- wrong rows: invents fabric_type = 'Embroidered', which does not exist"
+  finetuned_output: "SELECT SUM(s.meters) AS total FROM bookings s JOIN fabrics p ON s.fabric_id = p.fabric_id WHERE p.fabric_name = 'Chiffon Embroidered'  -- correct rows (matches the hand-checked gold SQL)"

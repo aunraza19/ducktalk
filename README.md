@@ -164,7 +164,8 @@ v2 fixed this with: a val set that can detect overfitting, general SQL data, 3�
 Q6_K needs about 4 GB of RAM. The first question on a new set of tables is slower (the schema prompt is processed once and
 then cached); the app does this warm-up automatically right after loading data.
 
-Laptop speed (`ADD_CPU_MODEL`): `ADD` tok/s generation — measure with
+Laptop speed (Intel Core i7-10810U, 6 threads, CPU only, Q6_K): **6.6 tok/s generation, 36.6 tok/s prompt processing**
+(`llama-bench -p 512 -n 64`, llama.cpp b12835). A typical answer takes 5–25 seconds. Measure your own machine with
 `.\llama-bench.exe -m .\ducktalk-qwen3-4b-Q6_K.gguf -p 512 -n 64`.
 
 ## 7. Reproduce everything

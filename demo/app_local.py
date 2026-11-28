@@ -199,7 +199,7 @@ def warm_up():
 EXAMPLES = [
     "Karachi ke kis retailer ka recovery ratio 80% se kam hai?",
     "2026 mein sab se zyada bikne wala fabric kaun sa hai?",
-    "JazzCash aur Easypaisa se total kitni wasooli hui?",
+    "JazzCash se total kitni wasooli hui?",
     "Which segment has the highest total booking amount?",
     "har mahine 2026 mein kitni bookings hui?",
 ]
@@ -219,7 +219,8 @@ def ui_demo():
     return schema, default_glossary(), _loaded(rows, "Loaded demo data: ")
 
 theme = gr.themes.Default(font=["Segoe UI", "Arial", "sans-serif"], font_mono=["Consolas", "monospace"])  # no web fonts
-with gr.Blocks(title="DuckTalk (local)", theme=theme) as demo:
+GR6 = int(gr.__version__.split(".")[0]) >= 6          # Gradio 6 moved `theme` from Blocks() to launch()
+with gr.Blocks(title="DuckTalk (local)", **({} if GR6 else {"theme": theme})) as demo:
     gr.Markdown("# 🦆 DuckTalk — running 100% on this laptop\nEnglish / Roman-Urdu → DuckDB SQL. "
                 "Your CSVs never leave this machine; the model only sees the table schema.")
     with gr.Row():
@@ -243,4 +244,4 @@ with gr.Blocks(title="DuckTalk (local)", theme=theme) as demo:
 
 if __name__ == "__main__":
     print("llama-server reachable:", server_ok(), "at", LLAMA_URL)
-    demo.queue().launch(server_name="127.0.0.1", inbrowser=True)
+    demo.queue().launch(server_name="127.0.0.1", inbrowser=True, **({"theme": theme} if GR6 else {}))
