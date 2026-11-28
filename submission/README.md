@@ -24,7 +24,7 @@ Unsloth LoRA on `Qwen/Qwen3-4B` (thinking disabled): r=16, alpha=32, dropout 0, 
 1 epoch, lr 1e-4 cosine, warm-up 10, batch 4 x grad-accum 4, fp16, max length 1536, 155 steps, early stopping on a held-out-type
 validation set. Hardware: 1x Kaggle T4 16 GB, 26.5 min. Adapter: <https://huggingface.co/techietech22/ducktalk-qwen3-4b-lora>.
 Then merged and quantized with llama.cpp (Q8_0 / Q6_K / Q4_K_M).
-<!-- TODO: add exact Qwen3-4B base revision hash and unsloth/transformers/peft versions from the Kaggle notebook -->
+Not recorded: the exact `Qwen/Qwen3-4B` revision hash and the unsloth/transformers/peft versions of the Kaggle session.
 
 ## Run it locally (Windows, CPU only)
 ```powershell
