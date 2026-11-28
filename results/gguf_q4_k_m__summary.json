@@ -1,0 +1,19 @@
+{
+  "test_handwritten": {
+    "n": 38,
+    "valid_pct": 94.7,
+    "ex_pct": 63.2,
+    "ex_lenient_pct": 65.8,
+    "secs": 403.6,
+    "by_lang": {
+      "ur": {
+        "n": 20,
+        "ex_pct": 50.0
+      },
+      "en": {
+        "n": 18,
+        "ex_pct": 77.8
+      }
+    }
+  }
+}

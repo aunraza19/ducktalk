@@ -1,0 +1,19 @@
+fabric_id,fabric_name,fabric_type,rate_per_meter
+1,Lawn Printed,Lawn,950.0
+2,Lawn Embroidered,Lawn,1650.0
+3,Cambric Plain,Cotton,780.0
+4,Khaddar Printed,Khaddar,1100.0
+5,Khaddar Plain,Khaddar,890.0
+6,Linen Dyed,Linen,1350.0
+7,Karandi,Wool Blend,1500.0
+8,Marina,Wool Blend,980.0
+9,Chiffon Embroidered,Chiffon,2400.0
+10,Chiffon Plain,Chiffon,1200.0
+11,Silk Raw,Silk,3200.0
+12,Organza,Silk,2100.0
+13,Velvet,Velvet,2800.0
+14,Net Embroidered,Net,2600.0
+15,Cotton Satin,Cotton,1050.0
+16,Wash and Wear,Blended,720.0
+17,Boski,Blended,1250.0
+18,Jacquard,Blended,1450.0

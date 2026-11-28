@@ -1,0 +1,53 @@
+{
+  "test_unseen_db": {
+    "n": 180,
+    "valid_pct": 86.1,
+    "ex_pct": 43.3,
+    "ex_lenient_pct": 51.7,
+    "secs": 172.2,
+    "by_lang": {
+      "ur": {
+        "n": 111,
+        "ex_pct": 39.6
+      },
+      "en": {
+        "n": 69,
+        "ex_pct": 49.3
+      }
+    }
+  },
+  "test_unseen_template": {
+    "n": 60,
+    "valid_pct": 78.3,
+    "ex_pct": 25.0,
+    "ex_lenient_pct": 26.7,
+    "secs": 65.0,
+    "by_lang": {
+      "en": {
+        "n": 21,
+        "ex_pct": 47.6
+      },
+      "ur": {
+        "n": 39,
+        "ex_pct": 12.8
+      }
+    }
+  },
+  "test_handwritten": {
+    "n": 38,
+    "valid_pct": 97.4,
+    "ex_pct": 63.2,
+    "ex_lenient_pct": 68.4,
+    "secs": 42.7,
+    "by_lang": {
+      "ur": {
+        "n": 20,
+        "ex_pct": 45.0
+      },
+      "en": {
+        "n": 18,
+        "ex_pct": 83.3
+      }
+    }
+  }
+}

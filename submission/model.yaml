@@ -1,0 +1,29 @@
+# Copy model.yaml and README.md from this folder to: showcase/qwen-local-hackathon-2026/ducktalk/ in junaiddshaukat/finetune-anywhere
+project_name: DuckTalk
+slug: ducktalk
+event: qwen-local-hackathon-2026
+members:
+- name: Aun Raza
+  github: aunraza19
+- name: Anas Muqeem
+  github: techieworld2
+one_liner: Offline English / Roman-Urdu text-to-SQL - ask your CSV sales data questions in Urdu or English and get DuckDB SQL that runs on your own laptop.
+base_model: Qwen/Qwen3-4B
+training_tool: unsloth
+training_platform: kaggle
+method: lora
+dataset:
+  description: 1,278 synthetic Pakistani retail/distribution questions (FMCG, pharma, electronics schemas; English + Roman Urdu; gold SQL executed in DuckDB) + 1,200 DuckDB-validated pairs from b-mc2/sql-create-context (Spider/WikiSQL). Evaluated on a held-out textile-wholesale database and unseen question types.
+  size: 2478
+  link: https://huggingface.co/datasets/b-mc2/sql-create-context
+model_link: https://huggingface.co/techietech22/ducktalk-qwen3-4b-GGUF
+quantization: Q6_K (GGUF, 3.3 GB; Q8_0 and Q4_K_M also published)
+runtime: llama.cpp llama-server + Gradio + in-memory DuckDB (CPU only, works offline)
+hardware_tested: 'Kaggle 1x T4 16GB (training); Kaggle CPU 4 threads (benchmark, 6.1 tok/s Q6_K); TODO laptop model, RAM'
+# TODO: public LinkedIn/X post that tags @junaiddshaukat + Qwen Pakistan and uses #QwenLocalHackathon
+demo_video: 'TODO'
+repo_link: https://github.com/aunraza19/ducktalk
+before_after:
+  prompt: 'TODO real held-out prompt (schema + question), e.g. one Roman-Urdu hand-written test question'
+  base_output: 'TODO real Qwen3-4B base SQL output for that prompt'
+  finetuned_output: 'TODO real DuckTalk SQL output for the same prompt'

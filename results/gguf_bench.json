@@ -1,0 +1,17 @@
+{
+  "cpu_threads": 4,
+  "bench": {
+    "Q6_K": {
+      "prompt": 18.6,
+      "generation": 6.1
+    },
+    "Q8_0": {
+      "prompt": 12.7,
+      "generation": 4.9
+    }
+  },
+  "files": {
+    "Q6_K": "ducktalk-qwen3-4b-Q6_K.gguf",
+    "Q8_0": "ducktalk-qwen3-4b-Q8_0.gguf"
+  }
+}

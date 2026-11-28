@@ -1,0 +1,4 @@
+*.gguf
+*.safetensors
+*.duckdb
+__pycache__/
