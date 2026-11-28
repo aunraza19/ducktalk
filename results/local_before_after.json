@@ -1,0 +1,113 @@
+{
+  "base": {
+    "n": 38,
+    "ex_pct": 60.5,
+    "valid_pct": 89.5,
+    "ex_ur_pct": 45.0,
+    "n_ur": 20,
+    "ex_en_pct": 77.8,
+    "n_en": 18,
+    "median_gen_tok_s": 6.31
+  },
+  "tuned": {
+    "n": 38,
+    "ex_pct": 73.7,
+    "valid_pct": 94.7,
+    "ex_ur_pct": 65.0,
+    "n_ur": 20,
+    "ex_en_pct": 83.3,
+    "n_en": 18,
+    "median_gen_tok_s": 6.32
+  },
+  "tuned_right_base_wrong": 8,
+  "base_right_tuned_wrong": 3,
+  "examples_tuned_right_base_wrong": [
+    {
+      "question": "Chiffon Embroidered ki total kitne meter booking hui hai?",
+      "lang": "ur",
+      "base_sql": "SELECT SUM(meters) FROM bookings WHERE fabric_id IN (SELECT fabric_id FROM fabrics WHERE fabric_name LIKE '%Chiffon%' AND fabric_type = 'Embroidered')",
+      "base_error": null,
+      "tuned_sql": "SELECT SUM(s.meters) AS total FROM bookings s JOIN fabrics p ON s.fabric_id = p.fabric_id WHERE p.fabric_name = 'Chiffon Embroidered'",
+      "gold_sql": "SELECT SUM(b.meters) AS total_meters FROM bookings b JOIN fabrics f ON b.fabric_id = f.fabric_id WHERE f.fabric_name = 'Chiffon Embroidered'"
+    },
+    {
+      "question": "Punjab mein cheque se total kitni raqam aayi?",
+      "lang": "ur",
+      "base_sql": "SELECT SUM(receipt_amount) FROM receipts WHERE province = 'Punjab' AND mode = 'cheque'",
+      "base_error": "Binder Error: Referenced column \"province\" not found in FROM clause!",
+      "tuned_sql": "SELECT SUM(receipt_amount) AS total FROM receipts WHERE retailer_id IN (SELECT retailer_id FROM retailers WHERE district_id IN (SELECT district_id FROM districts WHERE province = 'Punjab')) AND mode = 'cheque'",
+      "gold_sql": "SELECT SUM(rc.receipt_amount) AS total FROM receipts rc JOIN retailers r ON rc.retailer_id = r.retailer_id JOIN districts d ON r.district_id = d.district_id WHERE d.province = 'Punjab' AND rc.mode = 'cheque'"
+    },
+    {
+      "question": "List retailers whose credit cap is above 5 lakh rupees.",
+      "lang": "en",
+      "base_sql": "SELECT retailer_id, retailer_name, credit_cap FROM retailers WHERE credit_cap > 500000",
+      "base_error": null,
+      "tuned_sql": "SELECT retailer_name, credit_cap FROM retailers WHERE credit_cap > 500000",
+      "gold_sql": "SELECT retailer_name, credit_cap FROM retailers WHERE credit_cap > 500000"
+    },
+    {
+      "question": "Lahore aur Karachi ki total bookings ka muqabla karo",
+      "lang": "ur",
+      "base_sql": "SELECT SUM(bookings.meters) AS total_bookings FROM bookings JOIN retailers ON bookings.retailer_id = retailers.retailer_id JOIN districts ON retailers.district_id = districts.district_id WHERE districts.district_name IN ('Lahore', 'Karachi')",
+      "base_error": null,
+      "tuned_sql": "SELECT p1.district_name AS district, SUM(s.booking_amount) AS total FROM bookings s JOIN retailers pr ON s.retailer_id = pr.retailer_id JOIN districts p1 ON pr.district_id = p1.district_id WHERE p1.district_name IN ('Lahore', 'Karachi') GROUP BY p1.district_name",
+      "gold_sql": "SELECT d.district_name, SUM(b.booking_amount) AS total FROM bookings b JOIN retailers r ON b.retailer_id = r.retailer_id JOIN districts d ON r.district_id = d.district_id WHERE d.district_name IN ('Lahore', 'Karachi') GROUP BY d.district_name"
+    },
+    {
+      "question": "Top 3 districts by number of bookings",
+      "lang": "en",
+      "base_sql": "SELECT districts.district_name, COUNT(bookings.booking_id) AS num_bookings FROM districts JOIN bookings ON districts.district_id = bookings.district_id GROUP BY districts.district_name ORDER BY num_bookings DESC LIMIT 3",
+      "base_error": "Binder Error: Table \"bookings\" does not have a column named \"district_id\"",
+      "tuned_sql": "SELECT p.district_name, COUNT(*) AS n FROM bookings s JOIN retailers pr ON s.retailer_id = pr.retailer_id JOIN districts p ON pr.district_id = p.district_id GROUP BY p.district_name ORDER BY n DESC LIMIT 3",
+      "gold_sql": "SELECT d.district_name, COUNT(*) AS n FROM bookings b JOIN retailers r ON b.retailer_id = r.retailer_id JOIN districts d ON r.district_id = d.district_id GROUP BY d.district_name ORDER BY n DESC LIMIT 3"
+    },
+    {
+      "question": "saal ke hisaab se total booking amount dikhao",
+      "lang": "ur",
+      "base_sql": "SELECT SUM(bookings.booking_amount) AS total_booking_amount FROM bookings JOIN retailers ON bookings.retailer_id = retailers.retailer_id GROUP BY YEAR(bookings.booking_date)",
+      "base_error": null,
+      "tuned_sql": "SELECT EXTRACT(YEAR FROM booking_date) AS year, SUM(booking_amount) AS total FROM bookings GROUP BY 1 ORDER BY 1",
+      "gold_sql": "SELECT EXTRACT(YEAR FROM booking_date) AS year, SUM(booking_amount) AS total FROM bookings GROUP BY 1 ORDER BY 1"
+    },
+    {
+      "question": "Which retailers have booked more than 5000 meters in total?",
+      "lang": "en",
+      "base_sql": "SELECT retailer_id, SUM(meters) AS total_meters FROM bookings GROUP BY retailer_id HAVING SUM(meters) > 5000",
+      "base_error": null,
+      "tuned_sql": "SELECT p.retailer_name, SUM(s.meters) AS total_meters FROM bookings s JOIN retailers p ON s.retailer_id = p.retailer_id GROUP BY p.retailer_name HAVING SUM(s.meters) > 5000",
+      "gold_sql": "SELECT r.retailer_name, SUM(b.meters) AS total_meters FROM bookings b JOIN retailers r ON b.retailer_id = r.retailer_id GROUP BY r.retailer_name HAVING SUM(b.meters) > 5000"
+    },
+    {
+      "question": "kitne retailers ki receipts unki bookings ke 50% se kam hain?",
+      "lang": "ur",
+      "base_sql": "SELECT COUNT(*) FROM retailers WHERE receipts.receipt_amount < 0.5 * bookings.booking_amount",
+      "base_error": "Binder Error: Referenced table \"receipts\" not found!",
+      "tuned_sql": "WITH s AS (SELECT retailer_id AS pid, SUM(booking_amount) AS sales FROM bookings GROUP BY 1), y AS (SELECT retailer_id AS pid, SUM(receipt_amount) AS paid FROM receipts GROUP BY 1) SELECT COUNT(*) AS n FROM retailers p JOIN s ON s.pid = p.retailer_id LEFT JOIN y ON y.pid = p.retailer_id WHERE s.sales - COALESCE(y.paid, 0) > 0.5 * s.sales",
+      "gold_sql": "WITH s AS (SELECT retailer_id AS pid, SUM(booking_amount) AS sales FROM bookings GROUP BY 1), y AS (SELECT retailer_id AS pid, SUM(receipt_amount) AS paid FROM receipts GROUP BY 1) SELECT COUNT(*) AS n FROM s LEFT JOIN y ON s.pid = y.pid WHERE COALESCE(y.paid, 0) < 0.5 * s.sales"
+    }
+  ],
+  "examples_base_right_tuned_wrong": [
+    {
+      "question": "List fabrics that were never booked.",
+      "lang": "en",
+      "base_sql": "SELECT fabric_name FROM fabrics WHERE fabric_id NOT IN (SELECT fabric_id FROM bookings)",
+      "tuned_sql": "SELECT DISTINCT p.fabric_name FROM fabrics p JOIN bookings s ON s.fabric_id = p.fabric_id WHERE p.fabric_name NOT IN (SELECT DISTINCT fabric_name FROM fabrics WHERE fabric_id NOT IN (SELECT fabric_id FROM bookings))",
+      "gold_sql": "SELECT fabric_name FROM fabrics WHERE fabric_id NOT IN (SELECT fabric_id FROM bookings)"
+    },
+    {
+      "question": "Karachi ke kitne retailers ne 2025 mein koi booking nahi ki?",
+      "lang": "ur",
+      "base_sql": "SELECT COUNT(*) FROM retailers WHERE district_id = (SELECT district_id FROM districts WHERE district_name = 'Karachi') AND start_date <= '2025-12-31' AND start_date >= '2025-01-01'",
+      "tuned_sql": "SELECT COUNT(*) AS n FROM retailers p JOIN districts c ON p.district_id = c.district_id WHERE c.district_name = 'Karachi' AND p.segment <> 'bridal' AND p.start_date < DATE '2025-01-01'",
+      "gold_sql": "SELECT COUNT(*) AS n FROM retailers r JOIN districts d ON r.district_id = d.district_id WHERE d.district_name = 'Karachi' AND r.retailer_id NOT IN (SELECT retailer_id FROM bookings WHERE EXTRACT(YEAR FROM booking_date) = 2025)"
+    },
+    {
+      "question": "How many different fabrics have kids segment retailers booked?",
+      "lang": "en",
+      "base_sql": "SELECT COUNT(DISTINCT fabrics.fabric_id) FROM retailers JOIN bookings ON retailers.retailer_id = bookings.retailer_id JOIN fabrics ON bookings.fabric_id = fabrics.fabric_id WHERE retailers.segment = 'kids'",
+      "tuned_sql": "SELECT COUNT(DISTINCT p.fabric_name) FROM retailers s JOIN bookings p ON s.retailer_id = p.retailer_id JOIN fabrics pr ON p.fabric_id = pr.fabric_id WHERE s.segment = 'kids'",
+      "gold_sql": "SELECT COUNT(DISTINCT b.fabric_id) AS n FROM bookings b JOIN retailers r ON b.retailer_id = r.retailer_id WHERE r.segment = 'kids'"
+    }
+  ]
+}

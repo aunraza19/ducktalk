@@ -69,6 +69,19 @@ SQL validity (query runs without error) on the hand-written set: **97.4 %**.
 
 CPU numbers: `llama-bench -p 512 -n 64`, **4 CPU threads, no GPU** (Kaggle CPU). Laptop numbers: see §6.
 
+**Laptop re-check** (`scripts/compare_base_vs_ducktalk_local.py`; Q6_K GGUF for both models, i7-10810U, CPU only; same 38 hand-written
+questions, one greedy attempt, no self-correction):
+
+| | Base Qwen3-4B | DuckTalk |
+|---|---|---|
+| Execution accuracy | 60.5 % (23/38) | **73.7 % (28/38)** |
+| Roman Urdu only (20) | 45.0 % | **65.0 %** |
+| English only (18) | 77.8 % | **83.3 %** |
+| Valid SQL | 89.5 % | **94.7 %** |
+
+DuckTalk fixed 8 questions and broke 3. Its 73.7 % equals the Kaggle Q6_K run. The Roman-Urdu subset is 65 % here vs 60 % on Kaggle (one
+question; we did not isolate the cause, the prompt's schema text differs slightly from the Kaggle eval). Per-question outputs are in `results/local_*__handwritten.jsonl`.
+
 **Reading the table honestly**
 - **Q6_K keeps full-precision accuracy at 41 % of the size**, so it is the release we recommend.
 - Q8_0 scoring one question lower than Q6_K is noise (1 of 38), not a real effect.

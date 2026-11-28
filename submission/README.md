@@ -62,7 +62,16 @@ On the laptop, DuckTalk Q6_K re-scored **73.7% EX (28/38)** with 94.7% valid SQL
 | Qwen3-4B base | `SELECT SUM(meters) FROM bookings WHERE fabric_id IN (SELECT fabric_id FROM fabrics WHERE fabric_name LIKE '%Chiffon%' AND fabric_type = 'Embroidered')` | No: it invents `fabric_type = 'Embroidered'` (the column holds Lawn, Cotton, Chiffon, ...), so the total is wrong |
 | **DuckTalk** | `SELECT SUM(s.meters) AS total FROM bookings s JOIN fabrics p ON s.fabric_id = p.fabric_id WHERE p.fabric_name = 'Chiffon Embroidered'` | Yes, matches the hand-checked gold query |
 
-This is one hand-picked win, not the whole picture: the full 38-question laptop run for both models is in `results/local_before_after.json`.
+This is one hand-picked win. The full 38-question laptop run (both models Q6_K, same prompt, one greedy attempt each):
+
+| Laptop run, 38 hand-written questions | Base Qwen3-4B | DuckTalk |
+|---|---|---|
+| Execution accuracy | 60.5% (23/38) | **73.7% (28/38)** |
+| Roman Urdu only (20) | 45.0% | **65.0%** |
+| English only (18) | 77.8% | **83.3%** |
+| Valid SQL | 89.5% | **94.7%** |
+
+DuckTalk fixed 8 questions the base got wrong and broke 3 the base got right ("List fabrics that were never booked", "Karachi ke kitne retailers ne 2025 mein koi booking nahi ki?", "How many different fabrics have kids segment retailers booked?"). Per-question outputs: `results/local_*__handwritten.jsonl`, summary: `results/local_before_after.json`. Only 38 questions, so one question is 2.6 points.
 
 **Limitations (honest):** only 30% EX on unseen question types (Roman Urdu 20.5%); the hand-written set has 38 questions, so one question is
 2.6 points; Q4_K_M loses 4 questions to real reasoning slips; messy real data (`Karachi` vs `karachi`) can make correct SQL miss rows. Review SQL before acting on it.
