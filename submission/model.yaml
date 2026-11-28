@@ -21,7 +21,7 @@ quantization: Q6_K (GGUF, 3.3 GB; Q8_0 and Q4_K_M also published)
 runtime: llama.cpp llama-server + Gradio + in-memory DuckDB (CPU only, works offline)
 hardware_tested: 'Kaggle 1x T4 16GB (training); laptop Intel Core i7-10810U, 32 GB RAM, CPU only, Windows 11 (Q6_K: 6.6 tok/s generation, 36.6 tok/s prompt, llama.cpp b12835)'
 # public LinkedIn/X post tagging @junaiddshaukat + Qwen Pakistan with #QwenLocalHackathon (fill in after posting)
-demo_video: ''
+demo_video: https://lnkd.in/p/dw_E_xK2
 repo_link: https://github.com/aunraza19/ducktalk
 before_after:
   prompt: 'Question (Roman Urdu, hand-written, never in training) on the 5-table textile-wholesale schema: "Chiffon Embroidered ki total kitne meter booking hui hai?"'
