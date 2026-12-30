@@ -19,7 +19,7 @@
 
   <main class="layout">
     <aside id="dropzone" class="side" aria-label="Your data">
-      <h2 class="label">Data</h2>
+      <h2 class="label">Data <span id="data-summary"></span></h2>
       <div class="row">
         <button id="btn-demo" type="button">Load demo data</button>
         <button id="btn-upload" type="button">Upload CSV</button>
@@ -30,6 +30,10 @@
       <ul id="tables" class="tables" aria-label="Loaded tables"></ul>
       <p id="no-tables" class="hint">No data loaded yet.</p>
       <button id="btn-clear" type="button" class="link" hidden>Remove all</button>
+      <div id="history-box" class="history-box" hidden>
+        <h2 class="label">Recent questions <button id="btn-clear-history" type="button" class="link">Clear</button></h2>
+        <ul id="history" class="history"></ul>
+      </div>
       <p class="hint privacy">The model sees column names and types, never your rows. Queries run on a read-only copy.</p>
     </aside>
 
@@ -62,12 +66,21 @@
       <div id="result" class="result" hidden>
         <div class="result-head">
           <span id="result-info" class="hint"></span>
-          <button id="btn-csv" type="button" class="link">Download CSV</button>
+          <span class="tools">
+            <span id="views" class="views" hidden>
+              <button id="view-table" type="button" class="link on">Table</button>
+              <button id="view-chart" type="button" class="link">Chart</button>
+            </span>
+            <button id="btn-csv" type="button" class="link">Download CSV</button>
+          </span>
         </div>
-        <div class="scroll"><table id="result-table"></table></div>
+        <div id="table-view" class="scroll"><table id="result-table"></table></div>
+        <div id="chart" class="chart" role="img" hidden></div>
       </div>
     </section>
   </main>
+
+  <footer class="foot"><span id="foot-text">DuckTalk · fine-tuned Qwen3-4B · DuckDB · runs fully offline</span></footer>
 
   <dialog id="preview">
     <form method="dialog" class="dlg-head"><strong id="preview-title"></strong><button class="link">Close</button></form>

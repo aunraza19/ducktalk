@@ -5,7 +5,7 @@
 const $ = (sel) => document.querySelector(sel);
 const SHOW_ROWS = 200;
 const state = { tables: [], isDemo: false, running: false, controller: null, warming: false, modelOk: false,
-                columns: [], rows: [], sqlRaw: "" };
+                columns: [], rows: [], sqlRaw: "", lastQuestion: "", chart: null };
 
 // ---------------------------------------------------------------- helpers
 async function api(path, opts) {
@@ -59,6 +59,60 @@ function fillTable(table, columns, rows) {
   table.replaceChildren(el("thead", {}, head), el("tbody", {}, body));
 }
 
+// ---------------------------------------------------------------- chart (plain CSS bars, only when the result suits one)
+const CHART_MAX_ROWS = 25;
+const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+
+// A label column (first) plus the first all-numeric, non-negative column after it; 2..25 rows.
+function chartShape(columns, rows) {
+  if (columns.length < 2 || rows.length < 2 || rows.length > CHART_MAX_ROWS) return null;
+  for (let c = 1; c < columns.length; c++) {
+    if (rows.every((r) => isNum(r[c]) && r[c] >= 0) && rows.some((r) => r[c] > 0)) return { label: 0, value: c };
+  }
+  return null;
+}
+
+function drawChart(columns, rows, shape) {
+  const max = Math.max(...rows.map((r) => r[shape.value]));
+  const fmt = (v) => v.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  const box = $("#chart");
+  box.setAttribute("aria-label", `Bar chart of ${columns[shape.value]} by ${columns[shape.label]}`);
+  box.replaceChildren(...rows.map((r) => {
+    const name = r[shape.label] === null ? "—" : String(r[shape.label]);
+    const fill = el("div", { class: "fill" });
+    fill.style.width = `${(r[shape.value] / max) * 100}%`;
+    return el("div", { class: "bar" }, el("span", { class: "name", title: name }, name),
+              el("div", { class: "track" }, fill), el("span", { class: "val" }, fmt(r[shape.value])));
+  }));
+}
+
+function showView(view) {
+  const chart = view === "chart" && state.chart;
+  $("#table-view").hidden = !!chart;
+  $("#chart").hidden = !chart;
+  $("#view-table").classList.toggle("on", !chart);
+  $("#view-chart").classList.toggle("on", !!chart);
+}
+
+// ---------------------------------------------------------------- recent questions (kept in this browser only)
+const HISTORY_KEY = "ducktalk.history";
+function loadHistory() {
+  try { const h = JSON.parse(localStorage.getItem(HISTORY_KEY)); return Array.isArray(h) ? h.filter((q) => typeof q === "string") : []; }
+  catch (_) { return []; }
+}
+function storeHistory(list) { try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list)); } catch (_) { /* private mode */ } }
+function renderHistory() {
+  const list = loadHistory(), ul = $("#history");
+  ul.replaceChildren();
+  list.forEach((q) => {
+    const b = el("button", { type: "button", title: q }, q);
+    b.addEventListener("click", () => { $("#question").value = q; $("#question").focus(); });
+    ul.append(el("li", {}, b));
+  });
+  $("#history-box").hidden = !list.length;
+}
+function rememberQuestion(q) { storeHistory([q, ...loadHistory().filter((x) => x !== q)].slice(0, 8)); renderHistory(); }
+
 // ---------------------------------------------------------------- model badge
 async function refreshHealth() {
   const badge = $("#model-badge"), text = $("#model-text");
@@ -90,6 +144,9 @@ function updateControls() {
 function applyState(s) {
   state.tables = s.tables;
   state.isDemo = s.is_demo;
+  const total = s.tables.reduce((n, t) => n + t.rows, 0);
+  $("#data-summary").textContent = s.tables.length
+    ? `${s.tables.length} table${s.tables.length === 1 ? "" : "s"} · ${total.toLocaleString()} rows` : "";
   const list = $("#tables");
   list.replaceChildren();
   s.tables.forEach((t) => {
@@ -150,7 +207,7 @@ async function previewTable(t) {
 
 // ---------------------------------------------------------------- asking
 function clearResult() {
-  $("#result").hidden = true; $("#sql-box").hidden = true; $("#sql").textContent = "";
+  state.chart = null; $("#result").hidden = true; $("#sql-box").hidden = true; $("#sql").textContent = "";
   $("#log").replaceChildren(); setStatus("");
 }
 
@@ -180,12 +237,17 @@ function handleEvent(ev) {
       $("#result-info").textContent = `${ev.n_rows.toLocaleString()} row${ev.n_rows === 1 ? "" : "s"}` +
         (ev.n_rows > SHOW_ROWS ? ` (showing first ${SHOW_ROWS}; the download has all of them)` : "") +
         (ev.truncated ? ". Result was capped, ask a narrower question to see the rest" : "");
+      state.chart = chartShape(ev.columns, ev.rows);
+      $("#views").hidden = !state.chart;
+      if (state.chart) drawChart(ev.columns, ev.rows, state.chart);
+      showView(state.chart && ev.columns.length === 2 ? "chart" : "table");   // plain label + number results open as a chart
       $("#result").hidden = false;
       break;
     case "done": {
       const bits = [`${ev.secs} s`];
       if (ev.tok_s) bits.push(`${ev.tok_s} tokens/s`);
       if (ev.ok) {
+        rememberQuestion(state.lastQuestion);
         setStatus("Done" + (ev.self_corrected ? ` (self-corrected on attempt ${ev.attempts})` : "") + " · " + bits.join(" · "), "ok");
       } else {
         setStatus("Could not answer this question. Try rephrasing it or naming the columns." , "bad");
@@ -199,6 +261,7 @@ async function ask() {
   const question = $("#question").value.trim();
   if (!question || state.running) return;
   clearResult();
+  state.lastQuestion = question;
   state.running = true; state.controller = new AbortController(); updateControls();
   setStatus("Starting…", "busy");
   try {
@@ -252,6 +315,10 @@ function init() {
   $("#btn-ask").addEventListener("click", ask);
   $("#btn-stop").addEventListener("click", () => state.controller && state.controller.abort());
   $("#btn-csv").addEventListener("click", downloadCsv);
+  $("#view-table").addEventListener("click", () => showView("table"));
+  $("#view-chart").addEventListener("click", () => showView("chart"));
+  $("#btn-clear-history").addEventListener("click", () => { storeHistory([]); renderHistory(); });
+  renderHistory();
   $("#btn-copy").addEventListener("click", (e) => {
     e.preventDefault();
     navigator.clipboard.writeText($("#sql").textContent).then(() => { e.target.textContent = "Copied"; setTimeout(() => (e.target.textContent = "Copy"), 1200); });
@@ -271,6 +338,7 @@ function init() {
     });
   });
   api("/api/tables").then(applyState).catch(() => {});
+  api("/api/health").then((h) => { $("#foot-text").textContent = `DuckTalk ${h.version} · fine-tuned Qwen3-4B · DuckDB · runs fully offline`; }).catch(() => {});
   refreshHealth(); setInterval(refreshHealth, 5000);
 }
 

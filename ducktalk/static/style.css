@@ -13,15 +13,18 @@
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif;
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 14px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif;
        -webkit-font-smoothing: antialiased; }
 h1, h2, p { margin: 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .hint { color: var(--muted); font-size: 12.5px; }
 .label { font-size: 11px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
 
+.label { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.label span, .label button { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12px; }
+
 /* header */
-.top { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap;
+.top { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap;
        max-width: 1180px; margin: 0 auto; padding: 22px 28px 18px; }
 .brand { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
 h1 { font-size: 18px; font-weight: 650; letter-spacing: -.01em; }
@@ -34,8 +37,8 @@ h1 { font-size: 18px; font-weight: 650; letter-spacing: -.01em; }
 @keyframes pulse { 50% { opacity: .25; } }
 
 /* layout: two columns split by a single hairline */
-.layout { display: grid; grid-template-columns: 290px minmax(0, 1fr); max-width: 1180px; margin: 0 auto;
-          border-top: 1px solid var(--line); min-height: calc(100vh - 72px); }
+.layout { flex: 1; width: 100%; display: grid; grid-template-columns: 290px minmax(0, 1fr); max-width: 1180px; margin: 0 auto;
+          border-top: 1px solid var(--line); }
 .side { padding: 24px 24px 32px 28px; border-right: 1px solid var(--line); transition: background .15s; }
 .side.over { background: var(--code); }
 .main { padding: 24px 28px 48px 32px; min-width: 0; }
@@ -82,6 +85,12 @@ textarea:disabled { background: var(--code); }
 .side .hint { margin-top: 10px; }
 #btn-clear { font-size: 12.5px; margin-top: 4px; }
 .privacy { margin-top: 28px; line-height: 1.5; }
+.history-box { margin-top: 28px; }
+.history { list-style: none; margin: 0; padding: 0; }
+.history button { display: block; width: 100%; border: 0; padding: 4px 0; text-align: left; color: var(--text);
+                  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.history button:hover { color: var(--accent); }
+.foot { width: 100%; max-width: 1180px; margin: 0 auto; padding: 14px 28px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 
 /* question area */
 .chips { display: grid; justify-items: start; gap: 2px; margin: 18px 0 6px; }
@@ -116,7 +125,18 @@ pre { margin: 8px 0 0; padding: 12px 14px; background: var(--code); border-left:
 /* result */
 .result { margin-top: 26px; }
 .result-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.tools { display: flex; align-items: baseline; gap: 18px; }
+.views { display: inline-flex; gap: 10px; }
+.views .link { color: var(--muted); }
+.views .link.on { color: var(--text); font-weight: 600; }
 .scroll { overflow: auto; max-height: 440px; }
+.chart { display: grid; gap: 7px; padding: 6px 0 2px; }
+.bar { display: grid; grid-template-columns: minmax(70px, 190px) 1fr auto; align-items: center; gap: 12px; }
+.bar .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 12.5px; }
+.bar .track { height: 14px; }
+.bar .fill { height: 100%; min-width: 2px; background: var(--accent); opacity: .85; border-radius: 2px; transform-origin: left; animation: grow .35s ease-out; }
+.bar .val { font-variant-numeric: tabular-nums; font-size: 12.5px; text-align: right; min-width: 3ch; }
+@keyframes grow { from { transform: scaleX(0); } }
 table { border-collapse: collapse; min-width: 50%; font-variant-numeric: tabular-nums; }
 th, td { padding: 7px 14px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); }
 th:first-child, td:first-child { padding-left: 0; }
