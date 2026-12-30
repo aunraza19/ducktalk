@@ -3,50 +3,51 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>DuckTalk</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111'/%3E%3Cpath d='M10 8h6a8 8 0 0 1 0 16h-6z' fill='none' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <header class="top">
     <div class="brand">
-      <span class="logo" aria-hidden="true">🦆</span>
-      <div>
-        <h1>DuckTalk</h1>
-        <p class="tag">Ask your CSV data in English or Roman Urdu. Everything stays on this computer.</p>
-      </div>
+      <h1>DuckTalk</h1>
+      <p class="tag">Ask your CSV files questions in English or Roman Urdu. Nothing leaves this computer.</p>
     </div>
-    <div id="model-badge" class="badge" role="status" aria-live="polite"><span class="dot"></span><span id="model-text">Checking model…</span></div>
+    <div id="model-badge" class="badge" role="status" aria-live="polite"><span class="dot"></span><span id="model-text">Checking model</span></div>
   </header>
 
   <main class="layout">
-    <aside class="panel data" aria-label="Your data">
-      <h2>1. Your data</h2>
+    <aside id="dropzone" class="side" aria-label="Your data">
+      <h2 class="label">Data</h2>
       <div class="row">
-        <button id="btn-demo" type="button" class="secondary">Load demo data</button>
+        <button id="btn-demo" type="button">Load demo data</button>
         <button id="btn-upload" type="button">Upload CSV</button>
         <input id="file-input" type="file" accept=".csv,text/csv" multiple hidden>
       </div>
-      <div id="dropzone" class="drop" tabindex="0">or drop .csv files here</div>
+      <p class="hint">Or drop .csv files anywhere on this panel.</p>
       <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
       <ul id="tables" class="tables" aria-label="Loaded tables"></ul>
-      <p id="no-tables" class="muted small">No data loaded yet.</p>
-      <button id="btn-clear" type="button" class="link" hidden>Remove all tables</button>
-      <p class="muted small privacy">The model only sees column names and types, never your rows. Queries run on a read-only copy.</p>
+      <p id="no-tables" class="hint">No data loaded yet.</p>
+      <button id="btn-clear" type="button" class="link" hidden>Remove all</button>
+      <p class="hint privacy">The model sees column names and types, never your rows. Queries run on a read-only copy.</p>
     </aside>
 
-    <section class="panel ask" aria-label="Ask a question">
-      <h2>2. Ask a question</h2>
+    <section class="main" aria-label="Ask a question">
+      <h2 class="label">Question</h2>
       <label for="question" class="sr-only">Your question</label>
       <textarea id="question" rows="2" maxlength="1000" placeholder="Karachi ke kis retailer ka recovery ratio 80% se kam hai?" disabled></textarea>
       <div class="row">
         <button id="btn-ask" type="button" class="primary" disabled>Ask</button>
-        <button id="btn-stop" type="button" class="secondary" hidden>Stop</button>
-        <span class="muted small">Enter to ask, Shift+Enter for a new line</span>
+        <button id="btn-stop" type="button" hidden>Stop</button>
+        <span class="hint">Enter to ask, Shift+Enter for a new line</span>
       </div>
+
       <div id="chips" class="chips" aria-label="Example questions" hidden></div>
+
       <details class="adv">
-        <summary>Advanced: business glossary</summary>
-        <label for="glossary" class="muted small">Optional definitions (for example, what “udhaar” means in your data) sent to the model with each question.</label>
+        <summary>Business glossary</summary>
+        <label for="glossary" class="hint">Optional definitions sent to the model with each question, for example what “udhaar” means in your data.</label>
         <textarea id="glossary" rows="4" maxlength="2000"></textarea>
       </details>
 
@@ -54,13 +55,13 @@
       <ul id="log" class="log"></ul>
 
       <details id="sql-box" class="sql" hidden>
-        <summary>SQL <button id="btn-copy" type="button" class="link">Copy</button></summary>
+        <summary><span>SQL</span> <button id="btn-copy" type="button" class="link">Copy</button></summary>
         <pre id="sql"></pre>
       </details>
 
       <div id="result" class="result" hidden>
         <div class="result-head">
-          <span id="result-info" class="muted small"></span>
+          <span id="result-info" class="hint"></span>
           <button id="btn-csv" type="button" class="link">Download CSV</button>
         </div>
         <div class="scroll"><table id="result-table"></table></div>
@@ -70,7 +71,7 @@
 
   <dialog id="preview">
     <form method="dialog" class="dlg-head"><strong id="preview-title"></strong><button class="link">Close</button></form>
-    <p id="preview-meta" class="muted small"></p>
+    <p id="preview-meta" class="hint"></p>
     <div class="scroll"><table id="preview-table"></table></div>
   </dialog>
 

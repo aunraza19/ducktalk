@@ -43,13 +43,14 @@ function setStatus(text, kind = "") {
 }
 
 function fillTable(table, columns, rows) {
+  const numeric = columns.map((_, i) => rows.some((r) => r[i] !== null) && rows.every((r) => r[i] === null || typeof r[i] === "number"));
   const head = el("tr");
-  columns.forEach((c) => head.append(el("th", {}, c)));
+  columns.forEach((c, i) => head.append(el("th", numeric[i] ? { class: "num" } : {}, c)));
   const body = document.createDocumentFragment();
   rows.forEach((r) => {
     const tr = el("tr");
-    r.forEach((v) => {
-      if (v === null) tr.append(el("td", { class: "null" }, "—"));
+    r.forEach((v, i) => {
+      if (v === null) tr.append(el("td", numeric[i] ? { class: "null num" } : { class: "null" }, "—"));
       else tr.append(el("td", typeof v === "number" ? { class: "num" } : {},
                         typeof v === "number" ? v.toLocaleString(undefined, { maximumFractionDigits: 4 }) : String(v)));
     });
@@ -66,7 +67,7 @@ async function refreshHealth() {
     state.modelOk = h.model_ok;
     if (!h.model_ok) { badge.className = "badge bad"; text.textContent = "Model not running (start with run.bat)"; }
     else if (state.warming) { badge.className = "badge busy"; text.textContent = "Preparing the model for your data…"; }
-    else { badge.className = "badge ok"; text.textContent = "Model ready, running offline"; }
+    else { badge.className = "badge ok"; text.textContent = "Model ready · offline"; }
   } catch (_) {
     state.modelOk = false;
     badge.className = "badge bad"; text.textContent = "App not reachable";
@@ -93,9 +94,9 @@ function applyState(s) {
   list.replaceChildren();
   s.tables.forEach((t) => {
     const open = el("button", { type: "button", class: "name", title: "Preview this table" },
-                    el("strong", {}, t.name), el("span", {}, `${t.rows.toLocaleString()} rows · ${t.columns.length} columns`));
+                    el("strong", {}, t.name), el("span", {}, `${t.rows.toLocaleString()} rows`));
     open.addEventListener("click", () => previewTable(t));
-    const rm = el("button", { type: "button", class: "x", "aria-label": `Remove ${t.name}`, title: "Remove" }, "✕");
+    const rm = el("button", { type: "button", class: "x", "aria-label": `Remove ${t.name}`, title: "Remove this table" }, "Remove");
     rm.addEventListener("click", () => removeTable(t.name));
     list.append(el("li", {}, open, rm));
   });
@@ -185,7 +186,7 @@ function handleEvent(ev) {
       const bits = [`${ev.secs} s`];
       if (ev.tok_s) bits.push(`${ev.tok_s} tokens/s`);
       if (ev.ok) {
-        setStatus("✓ Done" + (ev.self_corrected ? ` (self-corrected on attempt ${ev.attempts})` : "") + " · " + bits.join(" · "), "ok");
+        setStatus("Done" + (ev.self_corrected ? ` (self-corrected on attempt ${ev.attempts})` : "") + " · " + bits.join(" · "), "ok");
       } else {
         setStatus("Could not answer this question. Try rephrasing it or naming the columns." , "bad");
       }
@@ -259,9 +260,8 @@ function init() {
 
   const dz = $("#dropzone");
   ["dragenter", "dragover"].forEach((t) => dz.addEventListener(t, (e) => { e.preventDefault(); dz.classList.add("over"); }));
-  ["dragleave", "drop"].forEach((t) => dz.addEventListener(t, (e) => { e.preventDefault(); dz.classList.remove("over"); }));
-  dz.addEventListener("drop", (e) => uploadFiles(e.dataTransfer.files));
-  dz.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") $("#file-input").click(); });
+  dz.addEventListener("dragleave", (e) => { if (!dz.contains(e.relatedTarget)) dz.classList.remove("over"); });
+  dz.addEventListener("drop", (e) => { e.preventDefault(); dz.classList.remove("over"); uploadFiles(e.dataTransfer.files); });
 
   api("/api/examples").then(({ examples }) => {
     examples.forEach((q) => {
