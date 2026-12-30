@@ -81,3 +81,18 @@ class TestExtractSql:
     def test_empty_reply(self):
         assert extract_sql("") == ""
         assert extract_sql(None) == ""
+
+
+class TestReferencedTables:
+    def test_plain_join_cte_and_subquery(self):
+        from ducktalk.sql_guard import referenced_tables
+        assert referenced_tables("SELECT * FROM Shop_Orders") == {"shop_orders"}
+        assert referenced_tables("SELECT a.x FROM t1 a JOIN t2 b ON a.id = b.id") == {"t1", "t2"}
+        assert referenced_tables("WITH c AS (SELECT * FROM t1) SELECT * FROM c") == {"t1"}
+        assert referenced_tables("SELECT (SELECT COUNT(*) FROM t1)") == {"t1"}
+
+    def test_no_table(self):
+        from ducktalk.sql_guard import referenced_tables
+        assert referenced_tables("SELECT 1") == set()
+        assert referenced_tables("SELECT * FROM range(5)") == set()
+        assert referenced_tables("this is not sql") == set()

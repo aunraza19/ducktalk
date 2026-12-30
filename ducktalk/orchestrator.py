@@ -8,18 +8,52 @@
   result   {columns, rows, n_rows, truncated, attempt}
   done     {ok, attempts, self_corrected, secs, tokens, tok_s}
 """
+import re
 import time
 from typing import Iterator
 
 from . import config, prompts
 from .executor import QueryError, Workspace
 from .llm_client import LLM
-from .sql_guard import GuardError, extract_sql, validate
+from .sql_guard import GuardError, extract_sql, referenced_tables, validate
 
 RETRY_AFTER_EXEC_ERROR = ("That query failed in DuckDB:\n{err}\nFix it. Use only columns that exist in each table of the "
                           "schema above. Reply with the corrected DuckDB SQL query only.")
 RETRY_AFTER_GUARD = ("That query was rejected: {err}\nReply with ONE read-only DuckDB SELECT query only, "
                      "using only the tables and columns in the schema above.")
+
+# Messages that are not questions at all. Matched as a whole (every word must be small talk), so a real short
+# question such as "Total sales?" is never blocked. The model was trained to always write SQL, so without this
+# a bare "ok" would get made-up SQL.
+_SMALL_WORDS = set("""ok okay k acha accha achha theek thik hai haan han ji jee nahi nai no yes yep nope hi hello hey salam
+    salaam assalam assalamualaikum aoa alaikum o thanks thank you thx shukriya shukria bye khuda hafiz hmm hm hmmm cool nice
+    good great fine sure alright all right lol haha wow help kya haal kaise ho how are who what is your name""".split())
+
+
+def is_small_talk(question: str) -> bool:
+    if not any(c.isalpha() for c in question):                       # "???", "123", "..."
+        return True
+    words = re.findall(r"\w+", question.lower())
+    return len(words) <= 5 and all(w in _SMALL_WORDS for w in words)
+
+
+def _not_about_data(workspace: Workspace) -> str:
+    first = (workspace.tables() or [{"name": "your_table"}])[0]["name"]
+    return f"Ask about the data you loaded, for example: \"How many rows are in {first}?\""
+
+
+def _stops_here(sql: str, workspace: Workspace, attempt: int, repeated: bool) -> bool:
+    """True when `sql` reads none of the loaded tables and a retry will not help. A query with no table at all can never
+    answer a data question. An invented table name gets one retry (the DuckDB error may fix a typo), unless the model
+    just repeats itself."""
+    try:
+        validate(sql)                                     # statements the guard rejects take the normal guard/retry path
+    except GuardError:
+        return False
+    refs = referenced_tables(sql)
+    if refs & {t["name"].lower() for t in workspace.tables()}:
+        return False
+    return not refs or attempt > 1 or repeated
 
 
 def ask(question: str, workspace: Workspace, llm: LLM, glossary: str | None = None,
@@ -44,6 +78,11 @@ def ask(question: str, workspace: Workspace, llm: LLM, glossary: str | None = No
     if not workspace.has_data():
         yield {"type": "error", "stage": "input", "message": "Load the demo data or upload a CSV file first.",
                "attempt": 0, "will_retry": False}
+        yield done(False, 0, False)
+        return
+    if is_small_talk(question):                           # no point spending 10 s of model time on "ok" or "acha"
+        yield {"type": "error", "stage": "input", "attempt": 0, "will_retry": False,
+               "message": "That does not look like a question about your data. " + _not_about_data(workspace)}
         yield done(False, 0, False)
         return
     if not llm.healthy():
@@ -75,6 +114,13 @@ def ask(question: str, workspace: Workspace, llm: LLM, glossary: str | None = No
 
         sql = extract_sql(raw)
         yield {"type": "sql", "sql": sql, "attempt": attempts}
+        if sql and _stops_here(sql, workspace, attempts, repeated=sql in tried):
+            # The SQL reads none of the loaded tables ("SELECT 1", or an invented table that the model keeps using), so
+            # the question is not about this data. Stop instead of retrying.
+            yield {"type": "error", "stage": "input", "attempt": attempts, "will_retry": False,
+                   "message": "I could not connect this question to your tables. " + _not_about_data(workspace)}
+            yield done(False, attempts, False)
+            return
         if sql in tried:                                  # same SQL again would fail the same way
             will_retry = attempts < max_attempts
             yield {"type": "error", "stage": "execute", "attempt": attempts, "will_retry": will_retry,

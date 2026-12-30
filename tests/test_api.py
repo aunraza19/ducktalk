@@ -181,3 +181,93 @@ def test_no_stack_trace_in_unexpected_errors(make_client):
     c = make_client()
     r = c.get("/api/tables/%00/preview")
     assert "Traceback" not in r.text
+
+
+# ---------------------------------------------------------------- recent questions belong to the loaded data
+def _ask(c, question):
+    return sse(c.post("/api/ask", json={"question": question}))
+
+
+def test_successful_questions_are_remembered_newest_first_without_duplicates(make_client):
+    from conftest import FakeLLM
+    c = make_client(llm=FakeLLM(["SELECT COUNT(*) FROM districts"] * 3))
+    c.post("/api/demo")
+    for q in ["how many districts", "districts count", "how many districts"]:
+        _ask(c, q)
+    assert c.get("/api/history").json()["history"] == ["how many districts", "districts count"]
+
+
+def test_failed_and_blocked_questions_are_not_remembered(make_client):
+    from conftest import FakeLLM
+    c = make_client(llm=FakeLLM(["SELECT nope FROM districts"] * 3))
+    c.post("/api/demo")
+    _ask(c, "broken query")            # fails on every attempt
+    _ask(c, "ok")                      # small talk, never reaches the model
+    assert c.get("/api/history").json()["history"] == []
+
+
+def test_history_is_cleared_when_the_data_changes(make_client):
+    from conftest import FakeLLM
+    c = make_client(llm=FakeLLM(["SELECT COUNT(*) FROM districts"]))
+    c.post("/api/demo")
+    _ask(c, "how many districts")
+    assert c.get("/api/tables").json()["history"] == ["how many districts"]
+    r = c.post("/api/upload", files=[("files", ("sales.csv", b"sale_id,amount\n1,5\n2,7\n", "text/csv"))])
+    assert r.json()["history"] == []
+    assert c.get("/api/history").json()["history"] == []
+
+
+@pytest.mark.parametrize("change", ["demo", "reset", "delete"])
+def test_every_kind_of_data_change_starts_fresh(make_client, change):
+    from conftest import FakeLLM
+    c = make_client(llm=FakeLLM(["SELECT COUNT(*) FROM districts"]))
+    c.post("/api/demo")
+    _ask(c, "how many districts")
+    if change == "demo":
+        c.post("/api/demo")
+    elif change == "reset":
+        c.post("/api/reset")
+    else:
+        c.delete("/api/tables/districts")
+    assert c.get("/api/history").json()["history"] == []
+
+
+def test_a_restarted_app_has_no_history(make_client):
+    from conftest import FakeLLM
+    first = make_client(llm=FakeLLM(["SELECT COUNT(*) FROM districts"]))
+    first.post("/api/demo")
+    _ask(first, "how many districts")
+    assert make_client().get("/api/history").json()["history"] == []          # a new process starts with an empty workspace
+
+
+def test_clear_history_endpoint(make_client):
+    from conftest import FakeLLM
+    c = make_client(llm=FakeLLM(["SELECT COUNT(*) FROM districts"]))
+    c.post("/api/demo")
+    _ask(c, "how many districts")
+    assert c.delete("/api/history").json() == {"history": []}
+    assert c.get("/api/history").json()["history"] == []
+
+
+def test_a_question_answered_after_the_data_changed_is_not_remembered():
+    w = Workspace()
+    try:
+        w.load_demo()
+        old_generation = w.generation
+        w.reset()                                       # the data changed while the question was being answered
+        w.remember("stale question", old_generation)
+        assert w.history == []
+        w.remember("fresh question", w.generation)
+        assert w.history == ["fresh question"]
+    finally:
+        w.close()
+
+
+def test_history_keeps_only_the_latest_eight():
+    w = Workspace()
+    try:
+        for i in range(12):
+            w.remember(f"q{i}", w.generation)
+        assert w.history == [f"q{i}" for i in range(11, 3, -1)]
+    finally:
+        w.close()

@@ -93,7 +93,7 @@ def test_fenced_reply_is_cleaned(demo_ws, fake_llm):
 
 
 def test_empty_model_reply_is_an_error_then_retry(demo_ws, fake_llm):
-    ev = run("q", demo_ws, fake_llm(["", "SELECT 1"]))
+    ev = run("q", demo_ws, fake_llm(["", "SELECT COUNT(*) FROM districts"]))
     assert next(e for e in ev if e["type"] == "error")["stage"] == "guard"
     assert last(ev)["ok"]
 
@@ -129,3 +129,62 @@ def test_uploaded_data_gets_no_demo_glossary(ws, fake_llm):
     run("q", ws, llm)
     assert "### Glossary" not in llm.calls[0]["messages"][1]["content"]
     run("q", ws, fake_llm(["SELECT 1"]), glossary="- price is in rupees")
+
+
+# ---------------------------------------------------------------- questions that are not about the data
+import pytest
+
+
+@pytest.mark.parametrize("msg", ["ok", "Okay.", "acha", "theek hai", "hi", "Hello!", "salam", "assalam o alaikum", "thanks",
+                                 "shukriya", "haan", "ji", "hmm", "all right", "how are you", "???", "123", "..."])
+def test_small_talk_never_reaches_the_model(demo_ws, fake_llm, msg):
+    llm = fake_llm([])
+    ev = run(msg, demo_ws, llm)
+    assert llm.calls == []
+    err = next(e for e in ev if e["type"] == "error")
+    assert err["stage"] == "input" and "How many rows are in" in err["message"]
+    assert last(ev)["type"] == "done" and not last(ev)["ok"]
+
+
+@pytest.mark.parametrize("q", ["Total sales?", "how many districts?", "Top 5 retailers", "q", "kitne orders hain",
+                               "Karachi ke kis retailer ka recovery ratio 80% se kam hai?"])
+def test_real_short_questions_are_not_blocked(demo_ws, fake_llm, q):
+    llm = fake_llm(["SELECT COUNT(*) FROM districts"])
+    ev = run(q, demo_ws, llm)
+    assert len(llm.calls) == 1 and last(ev)["ok"]
+
+
+def test_sql_that_reads_no_table_is_stopped_without_retry(demo_ws, fake_llm):
+    llm = fake_llm(["SELECT 'Why did the chicken cross the road?' AS joke"])
+    ev = run("tell me a joke", demo_ws, llm)
+    assert len(llm.calls) == 1                                     # no retry
+    assert not any(e["type"] == "result" for e in ev)
+    err = next(e for e in ev if e["type"] == "error")
+    assert err["stage"] == "input" and "could not connect" in err["message"] and not err["will_retry"]
+    assert not last(ev)["ok"]
+
+
+def test_a_wrong_table_name_still_gets_one_retry_then_stops(demo_ws, fake_llm):
+    llm = fake_llm(["SELECT * FROM jokes", "SELECT * FROM funny_things"])
+    ev = run("tell me a joke", demo_ws, llm)
+    assert len(llm.calls) == 2                                     # attempt 2 is stopped, attempt 3 never happens
+    assert [e["stage"] for e in ev if e["type"] == "error"] == ["execute", "input"]
+
+
+def test_a_typo_in_a_table_name_can_still_be_fixed_by_the_retry(demo_ws, fake_llm):
+    llm = fake_llm(["SELECT COUNT(*) FROM district", "SELECT COUNT(*) FROM districts"])
+    ev = run("how many districts?", demo_ws, llm)
+    assert last(ev)["ok"] and last(ev)["self_corrected"]
+
+
+def test_queries_with_ctes_and_joins_count_as_reading_tables(demo_ws, fake_llm):
+    sql = "WITH d AS (SELECT * FROM districts) SELECT COUNT(*) FROM d"
+    ev = run("how many districts?", demo_ws, fake_llm([sql]))
+    assert last(ev)["ok"]
+
+
+def test_a_repeated_invented_table_is_stopped_at_once(demo_ws, fake_llm):
+    llm = fake_llm(["SELECT capital FROM countries", "SELECT capital FROM countries"])
+    ev = run("what is the capital of France?", demo_ws, llm)
+    assert len(llm.calls) == 2
+    assert [e["stage"] for e in ev if e["type"] == "error"] == ["execute", "input"]

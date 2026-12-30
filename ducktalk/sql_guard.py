@@ -9,6 +9,14 @@ import re
 import duckdb
 
 
+def referenced_tables(sql: str) -> set[str]:
+    """Lower-cased names of the tables a query reads (CTE names excluded; table functions like range() are not tables)."""
+    try:
+        return {t.lower() for t in duckdb.connect().get_table_names(sql)}
+    except duckdb.Error:
+        return set()
+
+
 class GuardError(ValueError):
     """The generated SQL is not allowed to run."""
 

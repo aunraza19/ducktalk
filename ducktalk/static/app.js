@@ -5,7 +5,7 @@
 const $ = (sel) => document.querySelector(sel);
 const SHOW_ROWS = 200;
 const state = { tables: [], isDemo: false, running: false, controller: null, warming: false, modelOk: false,
-                columns: [], rows: [], sqlRaw: "", lastQuestion: "", chart: null };
+                columns: [], rows: [], sqlRaw: "", lastQuestion: "", chart: null, inputMsg: "" };
 
 // ---------------------------------------------------------------- helpers
 async function api(path, opts) {
@@ -94,15 +94,9 @@ function showView(view) {
   $("#view-chart").classList.toggle("on", !!chart);
 }
 
-// ---------------------------------------------------------------- recent questions (kept in this browser only)
-const HISTORY_KEY = "ducktalk.history";
-function loadHistory() {
-  try { const h = JSON.parse(localStorage.getItem(HISTORY_KEY)); return Array.isArray(h) ? h.filter((q) => typeof q === "string") : []; }
-  catch (_) { return []; }
-}
-function storeHistory(list) { try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list)); } catch (_) { /* private mode */ } }
-function renderHistory() {
-  const list = loadHistory(), ul = $("#history");
+// ---------------------------------------------------------------- recent questions (kept by the server, per data set)
+function renderHistory(list) {
+  const ul = $("#history");
   ul.replaceChildren();
   list.forEach((q) => {
     const b = el("button", { type: "button", title: q }, q);
@@ -111,7 +105,6 @@ function renderHistory() {
   });
   $("#history-box").hidden = !list.length;
 }
-function rememberQuestion(q) { storeHistory([q, ...loadHistory().filter((x) => x !== q)].slice(0, 8)); renderHistory(); }
 
 // ---------------------------------------------------------------- model badge
 async function refreshHealth() {
@@ -119,6 +112,10 @@ async function refreshHealth() {
   try {
     const h = await api("/api/health");
     state.modelOk = h.model_ok;
+    if (state.tables.length && !h.has_data) {                     // the app was restarted: its data and history are gone
+      applyState(await api("/api/tables")); clearResult(); $("#question").value = "";
+      notice("DuckTalk was restarted, so the loaded data was cleared. Load it again to continue.");
+    }
     if (!h.model_ok) { badge.className = "badge bad"; text.textContent = "Model not running (start with run.bat)"; }
     else if (state.warming) { badge.className = "badge busy"; text.textContent = "Preparing the model for your data…"; }
     else { badge.className = "badge ok"; text.textContent = "Model ready · offline"; }
@@ -144,6 +141,7 @@ function updateControls() {
 function applyState(s) {
   state.tables = s.tables;
   state.isDemo = s.is_demo;
+  renderHistory(s.history || []);
   const total = s.tables.reduce((n, t) => n + t.rows, 0);
   $("#data-summary").textContent = s.tables.length
     ? `${s.tables.length} table${s.tables.length === 1 ? "" : "s"} · ${total.toLocaleString()} rows` : "";
@@ -163,6 +161,7 @@ function applyState(s) {
 
 async function afterDataChange() {
   clearResult();
+  $("#question").value = "";
   if (!state.tables.length) return;
   state.warming = true; refreshHealth();
   try { await api("/api/warmup", { method: "POST" }); } catch (_) { /* optional */ }
@@ -207,7 +206,7 @@ async function previewTable(t) {
 
 // ---------------------------------------------------------------- asking
 function clearResult() {
-  state.chart = null; $("#chart").replaceChildren(); $("#result").hidden = true; $("#sql-box").hidden = true; $("#sql").textContent = "";
+  state.chart = null; state.inputMsg = ""; $("#chart").replaceChildren(); $("#result").hidden = true; $("#sql-box").hidden = true; $("#sql").textContent = "";
   $("#log").replaceChildren(); setStatus("");
 }
 
@@ -227,7 +226,8 @@ function handleEvent(ev) {
     case "error": {
       const why = { guard: "Blocked, only read-only SELECT queries are allowed", execute: "DuckDB error",
                     model: "Model problem", input: "" }[ev.stage] || "Error";
-      const msg = ev.stage === "input" ? ev.message : `${why}: ${ev.message}`;
+      if (ev.stage === "input") { state.inputMsg = ev.message; break; }      // shown as the status line when the run ends
+      const msg = `${why}: ${ev.message}`;
       logLine(`Attempt ${ev.attempt || ""}`.trim() + (ev.attempt ? " failed. " : " ") + msg + (ev.will_retry ? " Retrying…" : ""), true);
       break;
     }
@@ -247,10 +247,10 @@ function handleEvent(ev) {
       const bits = [`${ev.secs} s`];
       if (ev.tok_s) bits.push(`${ev.tok_s} tokens/s`);
       if (ev.ok) {
-        rememberQuestion(state.lastQuestion);
+        api("/api/history").then((h) => renderHistory(h.history)).catch(() => {});
         setStatus("Done" + (ev.self_corrected ? ` (self-corrected on attempt ${ev.attempts})` : "") + " · " + bits.join(" · "), "ok");
       } else {
-        setStatus("Could not answer this question. Try rephrasing it or naming the columns." , "bad");
+        setStatus(state.inputMsg || "Could not answer this question. Try rephrasing it or naming the columns.", "bad");
       }
       break;
     }
@@ -317,8 +317,7 @@ function init() {
   $("#btn-csv").addEventListener("click", downloadCsv);
   $("#view-table").addEventListener("click", () => showView("table"));
   $("#view-chart").addEventListener("click", () => showView("chart"));
-  $("#btn-clear-history").addEventListener("click", () => { storeHistory([]); renderHistory(); });
-  renderHistory();
+  $("#btn-clear-history").addEventListener("click", () => { api("/api/history", { method: "DELETE" }).then((h) => renderHistory(h.history)); });
   $("#btn-copy").addEventListener("click", (e) => {
     e.preventDefault();
     navigator.clipboard.writeText($("#sql").textContent).then(() => { e.target.textContent = "Copied"; setTimeout(() => (e.target.textContent = "Copy"), 1200); });

@@ -55,7 +55,8 @@ def create_app(workspace: Workspace | None = None, llm: LLM | None = None,
         return app.state.workspace
 
     def state() -> dict:
-        return {"tables": ws().tables(), "is_demo": ws().is_demo, "glossary": ws().default_glossary}
+        return {"tables": ws().tables(), "is_demo": ws().is_demo, "glossary": ws().default_glossary,
+                "history": ws().history}
 
     # ------------------------------------------------------------------ API
     @app.get("/api/health")
@@ -114,6 +115,15 @@ def create_app(workspace: Workspace | None = None, llm: LLM | None = None,
         await run_in_threadpool(ws().reset)
         return state()
 
+    @app.get("/api/history")
+    def history():
+        return {"history": ws().history}
+
+    @app.delete("/api/history")
+    def clear_history():
+        ws().forget()
+        return {"history": []}
+
     @app.post("/api/warmup")
     def warmup():
         """Let the model read the schema once so the first real question is fast (llama-server caches the prefix)."""
@@ -129,8 +139,11 @@ def create_app(workspace: Workspace | None = None, llm: LLM | None = None,
 
     @app.post("/api/ask")
     def ask(req: AskRequest):
+        generation = ws().generation                    # so a question answered after the data changed is not remembered
         def events():                                   # Server-Sent Events: one JSON event per message
             for ev in orchestrator.ask(req.question, ws(), app.state.llm, req.glossary):
+                if ev["type"] == "done" and ev["ok"]:
+                    ws().remember(req.question.strip(), generation)
                 yield f"data: {json.dumps(ev, ensure_ascii=False)}\n\n"
         return StreamingResponse(events(), media_type="text/event-stream",
                                  headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
