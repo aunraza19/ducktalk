@@ -40,7 +40,7 @@ ducktalk/                 the application (Python package)
   prompts.py, config.py     prompt text and settings
   gold.py                   hand-written gold questions and execution-accuracy scoring
   static/                   index.html, style.css, app.js (no libraries, no CDN)
-tests/                    174 automated tests (pytest; 1 needs a live model)
+tests/                    243 automated tests (pytest; 1 needs a live model)
 docs/                     requirements, architecture, design decisions, test report, risks, user manual
 demo_data/                5 textile-wholesale CSVs for the demo
 scripts/                  Kaggle: 01 data + train + evaluate, 02 quantize, 03 upload, app_kaggle_gpu.py

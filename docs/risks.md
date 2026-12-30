@@ -15,7 +15,9 @@ Honest list. "Mitigation" says what exists today; "Residual" says what is left.
 | 9 | **Spreadsheet formula injection** in downloaded CSV | Cells starting with `= + - @` are prefixed with `'` | None known |
 | 10 | **Model server missing.** llama-server must be installed separately | `run.py` finds it or prints how to get it; the UI shows a red "model offline" badge | Manual step for a new user |
 | 11 | **No browser-level UI tests.** The JavaScript is checked for syntax and exercised through the API tests and by hand | — | A UI regression could pass CI |
-| 12 | **Performance on weak hardware.** Answers take 6–40 s on an i7 CPU | SQL streams so the user sees progress | Machines with 8 GB RAM or old CPUs may be much slower |
+| 12 | **Follow-up questions build on the previous answer.** Only the last question and its SQL are replayed, and only for short follow-up-looking questions | Short, narrow detector; the page says when context is used; the SQL is shown | If the previous answer was wrong, the follow-up inherits the mistake. Chains of follow-ups get weaker |
+| 13 | **Off-topic questions.** The model always writes SQL, even for "tell me a joke" | Small talk is blocked before the model; SQL that reads no loaded table is stopped | A nonsense question can still produce a valid query on a real table |
+| 14 | **Performance on weak hardware.** Answers take 6–40 s on an i7 CPU | SQL streams so the user sees progress | Machines with 8 GB RAM or old CPUs may be much slower |
 
 ## Bugs that testing found (and fixed)
 

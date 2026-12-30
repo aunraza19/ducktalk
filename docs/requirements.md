@@ -29,7 +29,7 @@ Single user, single machine. Target: Windows 10/11, 16 GB RAM, no GPU needed.
 | N5 | **Bounded resource use** | a bad query must not freeze the laptop | hard 15 s limit (child process is killed), 2 GB DuckDB memory limit, 1000-row result cap |
 | N6 | **Local-only exposure** | nothing reachable from the network | binds to 127.0.0.1; Host and Origin checks |
 | N7 | **Portability** | Windows 10/11, Python 3.12 | CI runs the tests on Linux; the app itself is only tried on Windows |
-| N8 | **Maintainability** | separated modules, automated tests, CI | 8 modules, 174 tests, GitHub Actions |
+| N8 | **Maintainability** | separated modules, automated tests, CI | 10 modules, 243 tests, GitHub Actions |
 | N9 | **Honest accuracy** | state the real number | 73.7 % execution accuracy on 38 hand-written questions (base model 60.5 %, same laptop) |
 
 ## Out of scope
