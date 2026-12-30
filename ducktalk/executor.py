@@ -66,6 +66,7 @@ class Workspace:
         self._db_counter = 0
         self._lock = threading.RLock()
         self._history: list[str] = []                                     # recent successful questions for THIS data
+        self._last_turn: tuple[str, str] | None = None                    # (question, SQL) of the last success, for follow-ups
         self.generation = 0                                               # bumped whenever the data changes
 
     # ------------------------------------------------------------------ state
@@ -139,7 +140,8 @@ class Workspace:
         built = self._build(files) if files else None
         with self._lock:
             old, self._built, self._files = self._built, built, files
-            self._history, self.generation = [], self.generation + 1      # a new data set starts a fresh conversation
+            self._history, self._last_turn = [], None
+            self.generation += 1                                          # a new data set starts a fresh conversation
         if old is not None:
             try:
                 old.con.close()
@@ -153,15 +155,22 @@ class Workspace:
         with self._lock:
             return list(self._history)
 
-    def remember(self, question: str, generation: int, keep: int = 8) -> None:
-        """Remember a question that worked, unless the data changed while it was being answered."""
+    @property
+    def last_turn(self) -> tuple[str, str] | None:
+        with self._lock:
+            return self._last_turn
+
+    def remember(self, question: str, generation: int, sql: str = "", keep: int = 8) -> None:
+        """Remember a question that worked (and its SQL, for follow-ups), unless the data changed while it was answered."""
         with self._lock:
             if generation == self.generation:
                 self._history = [question] + [q for q in self._history if q != question][: keep - 1]
+                if sql:
+                    self._last_turn = (question, sql)
 
     def forget(self) -> None:
         with self._lock:
-            self._history = []
+            self._history, self._last_turn = [], None
 
     # ------------------------------------------------------------------ mutations
     def load_demo(self) -> list[dict]:

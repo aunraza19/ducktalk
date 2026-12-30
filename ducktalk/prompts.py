@@ -67,6 +67,14 @@ def build_user(schema: str, question: str, glossary: str = "") -> str:
             + f"### Question\n{question.strip()}")
 
 
-def build_messages(schema: str, question: str, glossary: str = "") -> list[dict]:
-    return [{"role": "system", "content": SYSTEM},
-            {"role": "user", "content": build_user(schema, question, glossary)}]
+def build_messages(schema: str, question: str, glossary: str = "",
+                   previous: tuple[str, str] | None = None) -> list[dict]:
+    """Chat messages for one question. For a follow-up, `previous` is the (question, SQL) of the last answer and is replayed as
+    an earlier turn, in the same format the model was fine-tuned on, so "aur Lahore?" can be read in context."""
+    messages = [{"role": "system", "content": SYSTEM}]
+    if previous:
+        prev_question, prev_sql = previous
+        messages += [{"role": "user", "content": build_user(schema, prev_question, glossary)},
+                     {"role": "assistant", "content": prev_sql}]
+        return messages + [{"role": "user", "content": f"### Question\n{question.strip()}"}]
+    return messages + [{"role": "user", "content": build_user(schema, question, glossary)}]

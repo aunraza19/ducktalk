@@ -141,9 +141,12 @@ def create_app(workspace: Workspace | None = None, llm: LLM | None = None,
     def ask(req: AskRequest):
         generation = ws().generation                    # so a question answered after the data changed is not remembered
         def events():                                   # Server-Sent Events: one JSON event per message
+            sql = ""
             for ev in orchestrator.ask(req.question, ws(), app.state.llm, req.glossary):
-                if ev["type"] == "done" and ev["ok"]:
-                    ws().remember(req.question.strip(), generation)
+                if ev["type"] == "sql":
+                    sql = ev["sql"]
+                elif ev["type"] == "done" and ev["ok"]:
+                    ws().remember(req.question.strip(), generation, sql)
                 yield f"data: {json.dumps(ev, ensure_ascii=False)}\n\n"
         return StreamingResponse(events(), media_type="text/event-stream",
                                  headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

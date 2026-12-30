@@ -271,3 +271,18 @@ def test_history_keeps_only_the_latest_eight():
         assert w.history == [f"q{i}" for i in range(11, 3, -1)]
     finally:
         w.close()
+
+
+def test_the_last_answer_is_replayed_for_a_follow_up_and_forgotten_when_data_changes(make_client):
+    from conftest import FakeLLM
+    llm = FakeLLM(["SELECT COUNT(*) FROM districts", "SELECT COUNT(*) FROM districts WHERE province = 'Sindh'"])
+    c = make_client(llm=llm)
+    c.post("/api/demo")
+    _ask(c, "how many districts")
+    ev = _ask(c, "aur Sindh mein?")
+    assert any(e["type"] == "context" for e in ev) and ev[-1]["ok"]
+    assert [m["role"] for m in llm.calls[1]["messages"]] == ["system", "user", "assistant", "user"]
+    c.post("/api/demo")                                                     # data change: start fresh
+    llm.replies.append("SELECT COUNT(*) FROM districts")
+    ev = _ask(c, "aur Sindh mein?")
+    assert not any(e["type"] == "context" for e in ev)

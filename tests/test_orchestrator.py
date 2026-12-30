@@ -188,3 +188,57 @@ def test_a_repeated_invented_table_is_stopped_at_once(demo_ws, fake_llm):
     ev = run("what is the capital of France?", demo_ws, llm)
     assert len(llm.calls) == 2
     assert [e["stage"] for e in ev if e["type"] == "error"] == ["execute", "input"]
+
+
+# ---------------------------------------------------------------- follow-up questions
+@pytest.mark.parametrize("q", ["aur Lahore?", "kisne kye hen", "kis ne kye hen", "only the Cancelled ones", "sirf Delivered orders ke liye",
+                               "what about by quantity?", "uski total kamai kitni hai?", "unme se Karachi ke kitne?",
+                               "aur us city mein kitne orders hain?", "and by month?"])
+def test_short_leaning_questions_are_follow_ups(q):
+    assert orchestrator.looks_like_followup(q)
+
+
+@pytest.mark.parametrize("q", ["Total sales per city", "Top 5 customers by total amount", "sbse zada order kitne hen",
+                               "Which city has the highest total sales?", "How many orders per payment method?",
+                               "Karachi ke kis retailer ka recovery ratio 80% se kam hai?", "Sales and orders per city",
+                               "Kitne orders Cancelled hain?", ""])
+def test_complete_questions_are_not_follow_ups(q):
+    assert not orchestrator.looks_like_followup(q)
+
+
+def test_follow_up_replays_the_previous_turn_to_the_model(demo_ws, fake_llm, monkeypatch):
+    monkeypatch.setattr(type(demo_ws), "last_turn", property(lambda self: ("how many districts", "SELECT COUNT(*) FROM districts")))
+    llm = fake_llm(["SELECT COUNT(*) FROM districts WHERE province = 'Sindh'"])
+    ev = run("aur Sindh mein?", demo_ws, llm)
+    msgs = llm.calls[0]["messages"]
+    assert [m["role"] for m in msgs] == ["system", "user", "assistant", "user"]
+    assert msgs[1]["content"].startswith("### Schema") and msgs[1]["content"].endswith("### Question\nhow many districts")
+    assert msgs[2]["content"] == "SELECT COUNT(*) FROM districts"
+    assert msgs[3]["content"] == "### Question\naur Sindh mein?"
+    ctx = next(e for e in ev if e["type"] == "context")
+    assert ctx["previous_question"] == "how many districts"
+
+
+def test_complete_questions_never_get_the_previous_turn(demo_ws, fake_llm, monkeypatch):
+    monkeypatch.setattr(type(demo_ws), "last_turn", property(lambda self: ("how many districts", "SELECT COUNT(*) FROM districts")))
+    llm = fake_llm(["SELECT COUNT(*) FROM fabrics"])
+    ev = run("how many fabrics are there", demo_ws, llm)
+    assert [m["role"] for m in llm.calls[0]["messages"]] == ["system", "user"]
+    assert not any(e["type"] == "context" for e in ev)
+
+
+def test_a_follow_up_with_nothing_before_it_is_answered_as_it_stands(ws, fake_llm):
+    ws.load_demo()
+    llm = fake_llm(["SELECT COUNT(*) FROM districts"])
+    ev = run("aur Lahore?", ws, llm)
+    assert [m["role"] for m in llm.calls[0]["messages"]] == ["system", "user"]
+    assert not any(e["type"] == "context" for e in ev)
+
+
+def test_retry_after_a_follow_up_keeps_the_context(ws, fake_llm):
+    ws.load_demo()
+    ws.remember("how many districts", ws.generation, "SELECT COUNT(*) FROM districts")
+    llm = fake_llm(["SELECT nope FROM districts", "SELECT COUNT(*) FROM districts WHERE province = 'Sindh'"])
+    ev = run("aur Sindh mein?", ws, llm)
+    assert last(ev)["ok"] and last(ev)["self_corrected"]
+    assert [m["role"] for m in llm.calls[1]["messages"]] == ["system", "user", "assistant", "user", "assistant", "user"]

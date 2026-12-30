@@ -1,6 +1,7 @@
 """One question, end to end: prompt -> model -> extract SQL -> guard -> execute -> (retry with the error).
 
 `ask()` is a generator of plain-dict events, so the web layer can stream them and tests can read them:
+  context  {previous_question}             the previous question is being used because this one is a follow-up
   attempt  {n, retry}                      a model call is starting (retry=True after a failed attempt)
   token    {text}                          a chunk of the model's reply, as it is generated
   sql      {sql, attempt}                  the cleaned SQL of this attempt
@@ -35,6 +36,24 @@ def is_small_talk(question: str) -> bool:
         return True
     words = re.findall(r"\w+", question.lower())
     return len(words) <= 5 and all(w in _SMALL_WORDS for w in words)
+
+
+# Follow-up detection: a SHORT question that leans on the previous one ("aur Lahore?", "kisne kye hen", "only the
+# Cancelled ones"). Deliberately narrow; a complete question never needs the previous turn.
+_FOLLOWUP_ANYWHERE = set("""kisne unme unmein unmen inme inmein isme isme usme usmein unka unki unke uska uski uske inka inki
+    inke iska iski iske us un wahi same those them their these""".split())
+_FOLLOWUP_FIRST = set("aur phir ab and also only sirf then".split())
+_FOLLOWUP_PHRASES = ("what about", "how about", "kis ne", "kya hoga")
+_FOLLOWUP_MAX_WORDS = 8
+
+
+def looks_like_followup(question: str) -> bool:
+    words = re.findall(r"\w+", question.lower())
+    if not words or len(words) > _FOLLOWUP_MAX_WORDS:
+        return False
+    text = " ".join(words)
+    return (words[0] in _FOLLOWUP_FIRST or any(w in _FOLLOWUP_ANYWHERE for w in words)
+            or any(text.startswith(p) for p in _FOLLOWUP_PHRASES) or " kis ne " in f" {text} ")
 
 
 def _not_about_data(workspace: Workspace) -> str:
@@ -93,7 +112,10 @@ def ask(question: str, workspace: Workspace, llm: LLM, glossary: str | None = No
 
     if glossary is None:
         glossary = workspace.default_glossary
-    base = prompts.build_messages(workspace.schema, question, glossary)
+    previous = workspace.last_turn if looks_like_followup(question) else None
+    if previous:
+        yield {"type": "context", "previous_question": previous[0]}
+    base = prompts.build_messages(workspace.schema, question, glossary, previous)
     messages, tried = base, set()
     attempts = 0
     for i in range(max_attempts):

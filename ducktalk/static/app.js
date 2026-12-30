@@ -214,6 +214,8 @@ function logLine(text, bad = false) { $("#log").append(el("li", bad ? { class: "
 
 function handleEvent(ev) {
   switch (ev.type) {
+    case "context":
+      logLine(`Follow-up: reading this together with your previous question, "${ev.previous_question}"`); break;
     case "attempt":
       state.sqlRaw = "";
       $("#sql-box").hidden = false; $("#sql-box").open = true; $("#sql").textContent = "";
