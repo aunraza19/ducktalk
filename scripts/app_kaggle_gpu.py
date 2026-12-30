@@ -1,5 +1,5 @@
 # =====================================================================
-# DuckTalk — KAGGLE GPU DEMO (laptop version: demo/app_local.py): drop CSVs → ask in English / Roman Urdu → SQL runs locally in DuckDB
+# DuckTalk — KAGGLE GPU DEMO (the local app is now `python run.py`, see README): drop CSVs → ask in English / Roman Urdu → SQL runs locally in DuckDB
 #   • loads your fine-tuned adapter (lora_ft_4b_v2) on GPU 0
 #   • CSVs become in-memory DuckDB tables; then file/network access is LOCKED (read-only, offline-safe)
 #   • execution-verified: if DuckDB rejects the SQL, the error goes back to the model for one fix

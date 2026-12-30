@@ -2,3 +2,6 @@
 *.safetensors
 *.duckdb
 __pycache__/
+.venv/
+.pytest_cache/
+*.pyc

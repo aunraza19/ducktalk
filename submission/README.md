@@ -1,3 +1,5 @@
+> **Snapshot note:** this file is the text submitted with the hackathon PR. The app has since been rewritten (FastAPI, one-command start); for current run instructions see the top-level `README.md`. The Gradio version is the git tag `hackathon-submission`.
+
 # DuckTalk - offline English / Roman-Urdu text-to-SQL
 
 ## What it does
