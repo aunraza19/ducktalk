@@ -20,6 +20,8 @@ from ducktalk import config
 from ducktalk.llm_client import LlamaClient
 
 SEARCH_DIRS = [r"C:\llama\bin", r"C:\llama", str(Path.home() / "llama.cpp"), "/usr/local/bin", "/opt/homebrew/bin"]
+EXTRA_MODEL_DIRS = [r"C:\llama\models", str(Path.home() / "llama.cpp" / "models")]
+DEFAULT_MODEL_FILE = "ducktalk-qwen3-4b-Q6_K.gguf"
 RELEASES = "https://github.com/ggml-org/llama.cpp/releases"
 
 
@@ -38,7 +40,18 @@ def find_llama_server() -> str | None:
 
 
 def model_path() -> Path:
+    """Where the model is downloaded to (and where start-up looks first)."""
     return config.MODEL_DIR / config.MODEL_FILE
+
+
+def find_model() -> Path | None:
+    """An already-downloaded copy: our own folder first, then the usual llama.cpp models folder (C:/llama/models).
+    A file of the wrong size (unfinished or damaged copy) is ignored so it can never be loaded by mistake."""
+    for d in (config.MODEL_DIR, *EXTRA_MODEL_DIRS):
+        p = Path(d) / config.MODEL_FILE
+        if p.is_file() and (config.MODEL_FILE != DEFAULT_MODEL_FILE or p.stat().st_size == config.MODEL_SIZE_BYTES):
+            return p
+    return None
 
 
 def download_model() -> None:
@@ -69,8 +82,8 @@ def download_model() -> None:
     part.replace(dest)
 
 
-def start_model_server(exe: str) -> subprocess.Popen:
-    cmd = [exe, "-m", str(model_path()), "--jinja", "-c", str(config.CONTEXT_TOKENS), "--temp", "0",
+def start_model_server(exe: str, model: Path) -> subprocess.Popen:
+    cmd = [exe, "-m", str(model), "--jinja", "-c", str(config.CONTEXT_TOKENS), "--temp", "0",
            "--host", config.LLAMA_HOST, "--port", str(config.LLAMA_PORT)]
     log = open(config.MODEL_DIR / "llama-server.log", "w", encoding="utf-8")
     proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
@@ -89,10 +102,12 @@ def main() -> None:
             sys.exit("Could not find llama-server. Download the Windows CPU build (llama-*-bin-win-cpu-x64.zip) from\n"
                      f"  {RELEASES}\nunzip it (for example to C:\\llama), then run again. "
                      "Or set DUCKTALK_LLAMA_SERVER to the full path of llama-server.exe.")
-        if not model_path().exists():
+        model = find_model()
+        if model is None:
             download_model()
-        print(f"Starting the model server ({Path(exe).name}) ...")
-        proc = start_model_server(exe)
+            model = model_path()
+        print(f"Starting the model server ({Path(exe).name}, model {model}) ...")
+        proc = start_model_server(exe, model)
         for i in range(180):
             if llm.healthy():
                 break
