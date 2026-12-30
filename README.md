@@ -15,18 +15,42 @@
 Built by Aun Raza ([@aunraza19](https://github.com/aunraza19)) and Anas Muqeem ([@techieworld2](https://github.com/techieworld2))
 for the **Qwen Local Hackathon (Qwen Pakistan), 23–28 Nov 2026**.
 
+### Quick start (Windows)
+
+1. Download llama.cpp's CPU build (`llama-*-bin-win-cpu-x64.zip`) from <https://github.com/ggml-org/llama.cpp/releases> and unzip it to `C:\llama`.
+2. Double-click **`run.bat`** (or run `python run.py`). The first run creates a Python environment, downloads the 3.3 GB model
+   once, starts everything and opens <http://127.0.0.1:8000>. After that it works with Wi-Fi off.
+3. Click **Load demo data** (or upload your own `.csv` files) and ask a question.
+
+Details, other platforms and troubleshooting: [docs/user-manual.md](docs/user-manual.md).
+
 ### Repo layout
 
 ```
-README.md                 this file: problem, results, method, how to run
-requirements-local.txt    pip dependencies for the laptop app
-demo/                     app_local.py (laptop, CPU, offline) · app_kaggle_gpu.py (Kaggle GPU demo)
+README.md                 this file: problem, results, method
+run.py, run.bat           one-command start (finds llama-server, downloads the model once, opens the browser)
+requirements*.txt         runtime and development dependencies
+ducktalk/                 the application (Python package)
+  app.py                    FastAPI routes + static frontend
+  orchestrator.py           one question end to end: prompt, model, guard, execute, self-correct
+  llm_client.py             streaming client for llama.cpp's llama-server
+  sql_guard.py              only one read-only SELECT may run (checked by DuckDB's parser)
+  executor.py               the user's CSVs in a read-only, locked-down DuckDB
+  query_worker.py           runs one query in a child process so a runaway query can be killed
+  schema_builder.py         CREATE TABLE text for the model, date cleanup
+  prompts.py, config.py     prompt text and settings
+  gold.py                   hand-written gold questions and execution-accuracy scoring
+  static/                   index.html, style.css, app.js (no libraries, no CDN)
+tests/                    174 automated tests (pytest; 1 needs a live model)
+docs/                     requirements, architecture, design decisions, test report, risks, user manual
 demo_data/                5 textile-wholesale CSVs for the demo
-scripts/                  01 build data + train + evaluate · 02 quantize to GGUF · 03 upload to Hugging Face
-                          ducktalk_eval.py (evaluator) · compare_base_vs_ducktalk_local.py (laptop before/after)
+scripts/                  Kaggle: 01 data + train + evaluate, 02 quantize, 03 upload, app_kaggle_gpu.py
+                          local: compare_base_vs_ducktalk_local.py (laptop before/after)
 results/                  evaluation summaries (JSON) and the local before/after run
-submission/               model.yaml + README.md copied into the hackathon showcase PR
+submission/               files copied into the Qwen Local Hackathon showcase PR (snapshot, see tag below)
 ```
+
+The hackathon version of this project (Gradio app) is preserved as the git tag `hackathon-submission`.
 
 ---
 
@@ -40,7 +64,9 @@ DuckTalk is a small Qwen model fine-tuned to turn **English and Roman-Urdu** bus
 **entirely on the user's machine**:
 
 - The model only sees the **table schema** (column names, types, a few category values), never the data rows.
-- Data is loaded into an **in-memory DuckDB**; after loading, DuckDB's file/network access is switched off and only `SELECT` / `WITH` is allowed.
+- **Two safety layers.** (1) DuckDB's own parser must classify the generated SQL as exactly one `SELECT`; anything else (`DELETE`,
+  `COPY`, stacked statements...) is refused. (2) The data lives in a **read-only DuckDB** with file and network access switched
+  off and the configuration locked, so even a bypassed guard could not change data or read other files.
 - Every answer is **execution-verified**: the SQL is run, and if DuckDB rejects it, the error is fed back to the model to fix it.
 
 ## 2. Results (before → after)
@@ -119,7 +145,7 @@ The 5 textile CSVs used in the demo are in `demo_data/`.
 | Training | 1 epoch, lr 1e-4 cosine, warm-up 10, batch 4 × grad-accum 4 = 16, fp16, max length 1536, 155 steps |
 | Model selection | Eval every 20 steps on the held-out-type val set; early stopping (patience 3); best checkpoint kept (it was the last one) |
 | Quantization | LoRA merged into fp16 weights on CPU → `convert_hf_to_gguf.py` → `llama-quantize` (Q8_0, Q6_K, Q4_K_M) |
-| Inference | llama.cpp `llama-server` (OpenAI-compatible API, prompt caching) + Gradio UI + in-memory DuckDB |
+| Inference | llama.cpp `llama-server` (OpenAI-compatible API, prompt caching) + FastAPI web app (plain HTML/JS) + read-only DuckDB |
 
 **Training curve** (val = unseen question types + general SQL):
 
@@ -156,26 +182,21 @@ v2 fixed this with: a val set that can detect overfitting, general SQL data, 3�
 
 ## 6. Run it on your laptop (Windows, CPU only)
 
-1. **llama.cpp**: from <https://github.com/ggml-org/llama.cpp/releases> download the Windows build ending in
-   `bin-win-cpu-x64.zip` (or the `cuda` build if you have an NVIDIA GPU) and unzip it, e.g. to `C:\llama`.
-2. **Model**: download `ducktalk-qwen3-4b-Q6_K.gguf` (3.3 GB) from the GGUF repo above into the same folder.
-3. **Start the model server** (PowerShell):
-   ```powershell
-   cd C:\llama
-   .\llama-server.exe -m .\ducktalk-qwen3-4b-Q6_K.gguf --jinja -c 4096 --temp 0 --port 8080
-   ```
-4. **Start the app** (second PowerShell window, Python 3.10–3.13, inside this repo's folder):
-   ```powershell
-   git clone https://github.com/aunraza19/ducktalk
-   cd ducktalk
-   pip install -r requirements-local.txt
-   python demo\app_local.py
-   ```
-   The browser opens `http://127.0.0.1:7860`. Click **Load demo data** or drop your own CSVs.
-   Once the model file is downloaded, **everything works with Wi-Fi off**.
+See the quick start at the top, or [docs/user-manual.md](docs/user-manual.md). By hand:
 
-Q6_K needs about 4 GB of RAM. The first question on a new set of tables is slower (the schema prompt is processed once and
-then cached); the app does this warm-up automatically right after loading data.
+```powershell
+git clone https://github.com/aunraza19/ducktalk
+cd ducktalk
+python -m venv .venv ; .\.venv\Scripts\pip install -r requirements.txt
+.\.venv\Scripts\python run.py
+```
+
+`run.py` looks for `llama-server` (`DUCKTALK_LLAMA_SERVER`, PATH, `C:\llama\bin`), downloads `ducktalk-qwen3-4b-Q6_K.gguf` to
+`~/.ducktalk/models` if it is missing, starts the model server on port 8080 and the web app on port 8000, and opens the browser.
+Python 3.10–3.13. Q6_K needs about 4 GB of RAM. After the first download **everything works with Wi-Fi off**.
+
+The first question on a new set of tables is slower because the model reads the schema once (then it is cached); the app does
+this warm-up automatically right after loading data.
 
 Laptop speed (Intel Core i7-10810U, 6 threads, CPU only, Q6_K): **6.6 tok/s generation, 36.6 tok/s prompt processing**
 (`llama-bench -p 512 -n 64`, llama.cpp b12835). A typical answer takes 5–25 seconds. Measure your own machine with
@@ -192,8 +213,7 @@ evaluation runs on the other). Run each after **Run → Restart**.
 | `scripts/ducktalk_eval.py` | the evaluator (EX, validity, per-language) — also written automatically by script 01 |
 | `scripts/02_quantize_gguf_kaggle.py` | merge → GGUF → Q4/Q6/Q8 → `llama-bench` → EX of each quantized model |
 | `scripts/03_upload_huggingface_kaggle.py` | publishes the adapter and GGUF files with model cards |
-| `demo/app_kaggle_gpu.py` | GPU demo on Kaggle (public link via Cloudflare tunnel) |
-| `demo/app_local.py` | the local laptop app used in the video |
+| `scripts/app_kaggle_gpu.py` | the original Gradio GPU demo for Kaggle (public link via Cloudflare tunnel); not used by the local app |
 | `scripts/compare_base_vs_ducktalk_local.py` | re-runs the 38 hand-written questions on a laptop against base Qwen3-4B and DuckTalk (GGUF, llama.cpp) |
 
 `results/` holds the evaluation summaries (`*_summary.json`), the training log and the CPU benchmark from the Kaggle runs, plus the
@@ -214,4 +234,4 @@ hand-written set.
 - Base model: Qwen3-4B, Apache-2.0 (Qwen team).
 - General SQL data: [`b-mc2/sql-create-context`](https://huggingface.co/datasets/b-mc2/sql-create-context) — see its dataset card for license; built from Spider and WikiSQL.
 - Synthetic data, code and demo data in this repo: ours.
-- Tools: Unsloth, Hugging Face Transformers/PEFT, llama.cpp, DuckDB, Gradio.
+- Tools: Unsloth, Hugging Face Transformers/PEFT, llama.cpp, DuckDB, FastAPI.
