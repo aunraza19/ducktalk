@@ -85,6 +85,7 @@ def download_model() -> None:
 def start_model_server(exe: str, model: Path) -> subprocess.Popen:
     cmd = [exe, "-m", str(model), "--jinja", "-c", str(config.CONTEXT_TOKENS), "--temp", "0",
            "--host", config.LLAMA_HOST, "--port", str(config.LLAMA_PORT)]
+    config.MODEL_DIR.mkdir(parents=True, exist_ok=True)               # the log lives here even if the model is elsewhere
     log = open(config.MODEL_DIR / "llama-server.log", "w", encoding="utf-8")
     proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
     atexit.register(lambda: proc.poll() is None and proc.terminate())

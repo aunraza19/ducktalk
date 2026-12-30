@@ -30,3 +30,14 @@ def test_own_folder_wins_over_extra_folders(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "MODEL_SIZE_BYTES", 10)
     monkeypatch.setattr(run, "EXTRA_MODEL_DIRS", [str(other)])
     assert run.find_model() == own / config.MODEL_FILE
+
+
+def test_model_server_log_folder_is_created_when_the_model_lives_elsewhere(tmp_path, monkeypatch):
+    """Regression: the model was found in C:/llama/models but ~/.ducktalk/models did not exist, so opening the log crashed."""
+    class FakeProc:
+        def poll(self):
+            return 0
+    monkeypatch.setattr(config, "MODEL_DIR", tmp_path / "missing" / "models")
+    monkeypatch.setattr(run.subprocess, "Popen", lambda *a, **k: FakeProc())
+    run.start_model_server("llama-server", tmp_path / "m.gguf")
+    assert (config.MODEL_DIR / "llama-server.log").exists()
