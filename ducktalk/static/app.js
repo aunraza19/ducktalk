@@ -207,7 +207,7 @@ async function previewTable(t) {
 
 // ---------------------------------------------------------------- asking
 function clearResult() {
-  state.chart = null; $("#result").hidden = true; $("#sql-box").hidden = true; $("#sql").textContent = "";
+  state.chart = null; $("#chart").replaceChildren(); $("#result").hidden = true; $("#sql-box").hidden = true; $("#sql").textContent = "";
   $("#log").replaceChildren(); setStatus("");
 }
 
