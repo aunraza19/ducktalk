@@ -1,4 +1,6 @@
-# 🦆 DuckTalk — Offline English / Roman-Urdu Text-to-SQL with Qwen3-4B
+# DuckTalk
+
+Offline English / Roman-Urdu text-to-SQL. Fine-tuned Qwen3-4B, DuckDB, llama.cpp.
 
 **Ask your sales data questions in the language you actually speak — without uploading it anywhere.**
 
@@ -7,13 +9,10 @@
 
 | | Link |
 |---|---|
-| 🎥 Demo video (LinkedIn) | <https://lnkd.in/p/dw_E_xK2> |
-| 💻 Code | <https://github.com/aunraza19/ducktalk> |
-| 🤗 LoRA adapter | <https://huggingface.co/techietech22/ducktalk-qwen3-4b-lora> |
-| 🤗 GGUF (Q6_K / Q8_0 / Q4_K_M) | <https://huggingface.co/techietech22/ducktalk-qwen3-4b-GGUF> |
-
-Built by Aun Raza ([@aunraza19](https://github.com/aunraza19)) and Anas Muqeem ([@techieworld2](https://github.com/techieworld2))
-for the **Qwen Local Hackathon (Qwen Pakistan), 23–28 Nov 2026**.
+| Demo video (LinkedIn) | <https://lnkd.in/p/dw_E_xK2> |
+| Code | <https://github.com/aunraza19/ducktalk> |
+| LoRA adapter | <https://huggingface.co/techietech22/ducktalk-qwen3-4b-lora> |
+| GGUF (Q6_K / Q8_0 / Q4_K_M) | <https://huggingface.co/techietech22/ducktalk-qwen3-4b-GGUF> |
 
 ### Quick start (Windows)
 
